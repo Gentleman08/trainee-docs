@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DNS Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>body{margin:0}</style>
+</head>
+<body>
+<p style="margin:0;padding:10px max(16px,env(safe-area-inset-left,0px));font-size:.85rem"><a href="explorer.html#/t/networking/notes">← Back to Trainee Notes</a></p>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky chapter rail on the left, single reading column on the right; tools and diagrams break wider than the prose. */
+:root{
+  --bg:#F4F6F8; --surface:#FFFFFF; --ink:#172026; --muted:#5A6772; --line:#D5DCE2;
+  --accent:#0E62C9; --accent-soft:#E3EEFB; --warn:#9A4A07; --warn-soft:#FDF0E1;
+  --ok:#18794E; --ok-soft:#E3F4EA; --bad:#B42318; --bad-soft:#FCE8E6; --code-bg:#EDF1F4; --hl:#FFF3B8;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --rail:264px; --measure:72ch;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1519; --surface:#161E24; --ink:#E3E9ED; --muted:#93A1AB; --line:#2A353D;
+  --accent:#6AA8F7; --accent-soft:#16283D; --warn:#F0A44B; --warn-soft:#2E2112;
+  --ok:#4CC38A; --ok-soft:#12281D; --bad:#F07B6F; --bad-soft:#2E1614; --code-bg:#11191E; --hl:#4A3F10; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1519; --surface:#161E24; --ink:#E3E9ED; --muted:#93A1AB; --line:#2A353D;
+  --accent:#6AA8F7; --accent-soft:#16283D; --warn:#F0A44B; --warn-soft:#2E2112;
+  --ok:#4CC38A; --ok-soft:#12281D; --bad:#F07B6F; --bad-soft:#2E1614; --code-bg:#11191E; --hl:#4A3F10; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.65}
+a{color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.shell{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);max-width:1320px;margin:0 auto;gap:40px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+/* rail */
+.rail{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;height:100vh;overflow:auto;padding-block:28px 40px;border-right:1px solid var(--line);padding-right:20px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:1.35rem;letter-spacing:-.01em;line-height:1.1}
+.brand small{display:block;font-family:var(--f-mono);font-weight:400;font-size:.72rem;color:var(--muted);letter-spacing:.04em;margin-top:6px}
+.progress{margin:18px 0 14px;display:grid;gap:8px;font-size:.8rem;color:var(--muted)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.rail nav ol{list-style:none;margin:0;padding:0;counter-reset:ch}
+.rail nav li{counter-increment:ch}
+.rail nav a{display:grid;grid-template-columns:2.2em 1fr;padding:5px 8px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:.88rem;line-height:1.35}
+.rail nav a::before{content:counter(ch,decimal-leading-zero);font-family:var(--f-mono);font-size:.74rem;padding-top:2px;opacity:.7}
+.rail nav a:hover{color:var(--ink);background:var(--code-bg)}
+.rail nav a.on{color:var(--accent);background:var(--accent-soft);font-weight:500}
+.rail .group{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:16px 8px 6px;font-weight:600}
+.themebtn{margin-top:18px;font:inherit;font-size:.8rem;background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:5px 10px;cursor:pointer}
+/* mobile nav */
+.mnav{display:none}
+@media (max-width: 900px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:0}
+  .rail{display:none}
+  .mnav{display:block;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+  .mnav select{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+}
+/* main */
+main{padding-block:36px 120px;min-width:0}
+.hero{max-width:var(--measure);margin-bottom:28px}
+.eyebrow{font-family:var(--f-mono);font-size:.78rem;color:var(--accent);letter-spacing:.06em}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(2.2rem,5vw,3.4rem);line-height:1.02;letter-spacing:-.025em;margin:.25em 0 .35em;text-wrap:balance}
+.lede{font-size:1.12rem;color:var(--muted);max-width:62ch}
+.hero-q{font-family:var(--f-mono);font-size:.86rem;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:20px;overflow-x:auto;white-space:pre}
+.hero-q b{color:var(--accent);font-weight:500}
+section{border-top:1px solid var(--line);padding-top:34px;margin-top:46px}
+section > h2{font-family:var(--f-display);font-weight:700;font-size:clamp(1.6rem,3vw,2.1rem);letter-spacing:-.02em;line-height:1.1;margin:0 0 .5em;text-wrap:balance}
+section > h2 .n{font-family:var(--f-mono);font-size:.9rem;font-weight:400;color:var(--muted);display:block;letter-spacing:.05em;margin-bottom:6px}
+h3{font-family:var(--f-display);font-weight:500;font-size:1.25rem;margin:1.7em 0 .4em;letter-spacing:-.01em}
+h4{font-size:.98rem;margin:1.3em 0 .3em}
+.prose{max-width:var(--measure)}
+.prose p,.prose ul,.prose ol{margin:.6em 0}
+.prose li{margin:.25em 0}
+code,kbd{font-family:var(--f-mono);font-size:.86em;background:var(--code-bg);padding:.1em .35em;border-radius:4px;overflow-wrap:anywhere}
+pre{font-family:var(--f-mono);font-size:.82rem;line-height:1.55;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:.9em 0;max-width:min(100%,920px)}
+pre code{background:none;padding:0;font-size:inherit}
+pre.ascii{background:var(--surface);color:var(--ink)}
+.cmt{color:var(--muted)}
+table{border-collapse:collapse;font-size:.9rem;width:100%}
+.tw{overflow-x:auto;margin:.9em 0;max-width:min(100%,920px);border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--code-bg)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:1em 0;max-width:var(--measure)}
+.gotcha{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:1em 0;max-width:var(--measure)}
+.gotcha b:first-child,.note b:first-child{display:block;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.gotcha b:first-child{color:var(--warn)} .note b:first-child{color:var(--accent)}
+.related{font-size:.85rem;color:var(--muted);margin-top:14px;max-width:var(--measure)}
+.related code{font-size:.82em}
+/* tool frame */
+.tool{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin:1.4em 0;max-width:min(100%,980px)}
+.tool-h{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.tool-h strong{font-family:var(--f-display);font-weight:500;font-size:1.08rem}
+.tool-h span{font-size:.82rem;color:var(--muted)}
+.btn{font:inherit;font-size:.86rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font-family:var(--f-mono);font-size:.8rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 11px;cursor:pointer}
+.chip.on{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+select,input[type=text],input[type=number],input[type=datetime-local],textarea{font:inherit;font-size:.9rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+textarea{font-family:var(--f-mono);font-size:.8rem;line-height:1.5;width:100%;resize:vertical}
+label.f{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}
+/* simulator */
+.sim-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.sim-grid{grid-template-columns:minmax(0,1fr)}}
+.sim-svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.sim-svg .node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.sim-svg .node.on rect{stroke:var(--accent);stroke-width:2.5}
+.sim-svg .node text{fill:var(--ink);font-family:var(--f-body);font-size:13px}
+.sim-svg .node .sub{fill:var(--muted);font-family:var(--f-mono);font-size:10.5px}
+.sim-svg .edge{stroke:var(--line);stroke-width:1.5;fill:none}
+.sim-svg .edge.on{stroke:var(--accent);stroke-width:3}
+.sim-svg .edge.bad{stroke:var(--bad)}
+.sim-svg .cache{fill:var(--ok-soft);stroke:var(--ok)}
+.sim-svg .cachetxt{fill:var(--ok);font-family:var(--f-mono);font-size:10px}
+.sim-step{font-family:var(--f-mono);font-size:.78rem;color:var(--muted)}
+.sim-title{font-weight:600;margin:4px 0 6px}
+.sim-pkt{font-family:var(--f-mono);font-size:.76rem;white-space:pre;background:var(--code-bg);border-radius:8px;padding:10px 12px;overflow-x:auto;margin-top:8px;border:1px solid var(--line)}
+/* explorer */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+.panel{min-width:0}
+.panel h4{margin-top:0}
+.lint{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size:.84rem}
+.lint li{padding:6px 10px;border-radius:6px;border-left:3px solid}
+.lint .e{background:var(--bad-soft);border-color:var(--bad)}
+.lint .w{background:var(--warn-soft);border-color:var(--warn)}
+.lint .i{background:var(--ok-soft);border-color:var(--ok)}
+.out{font-family:var(--f-mono);font-size:.76rem;white-space:pre;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;min-height:120px;margin:8px 0 0}
+/* bits */
+.bits{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;margin:8px 0}
+.bit{font-family:var(--f-mono);font-size:.68rem;text-align:center;border:1px solid var(--line);border-radius:5px;padding:6px 0 4px;cursor:pointer;background:var(--bg);color:var(--muted);user-select:none}
+.bit b{display:block;font-size:.95rem;color:var(--ink);font-weight:500}
+.bit.one{background:var(--accent-soft);border-color:var(--accent)}
+.bit.one b{color:var(--accent)}
+.bit.grp-op{border-style:dashed}.bit.grp-rc{border-style:dotted}
+/* dig decoder */
+.dig{font-family:var(--f-mono);font-size:.78rem;white-space:pre;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;line-height:1.6}
+.dig span[data-k]{cursor:pointer;border-radius:3px;box-shadow:inset 0 -2px 0 var(--accent-soft)}
+.dig span[data-k]:hover,.dig span[data-k].sel{background:var(--hl)}
+.explain{font-size:.9rem;min-height:3em;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--accent-soft)}
+/* timeline */
+.tl{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:0;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:4px 0 12px 18px;font-size:.9rem}
+.tl li::before{content:"";position:absolute;left:-7px;top:10px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.warn::before{border-color:var(--warn)} .tl li.ok::before{border-color:var(--ok)}
+.tl time{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);display:block}
+/* quiz */
+.quiz{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:1.6em 0;max-width:min(100%,820px)}
+.quiz-h{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:6px}
+.q{padding:10px 0;border-top:1px dashed var(--line)}
+.q:first-of-type{border-top:0}
+.q p{margin:0 0 8px;font-weight:500}
+.opts{display:grid;gap:6px}
+.opt{font:inherit;font-size:.9rem;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+.opt:hover{border-color:var(--accent)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.why{font-size:.86rem;color:var(--muted);margin-top:8px}
+/* records */
+.rgrid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.rdetail h4{font-family:var(--f-mono);font-size:1.05rem;margin:0}
+.rdetail .rfc{font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
+/* projects */
+.proj{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:14px 0;max-width:min(100%,920px)}
+.proj > summary{list-style:none;cursor:pointer;padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.proj > summary::-webkit-details-marker{display:none}
+.proj .pn{font-family:var(--f-mono);font-size:.8rem;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:2px 7px}
+.proj .pt{font-family:var(--f-display);font-weight:500;font-size:1.1rem;line-height:1.25}
+.proj .pm{font-size:.78rem;color:var(--muted);grid-column:2}
+.proj .pd{font-family:var(--f-mono);font-size:.76rem;color:var(--muted);white-space:nowrap}
+.proj .pdone{color:var(--ok)}
+.proj-body{padding:0 18px 18px;border-top:1px solid var(--line)}
+.steps{list-style:none;padding:0;margin:10px 0;display:grid;gap:10px}
+.steps > li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.steps input[type=checkbox]{margin-top:5px;width:16px;height:16px;accent-color:var(--accent)}
+.steps pre{margin:.5em 0 0}
+.lvl{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;font-weight:600}
+.lvl.b{background:var(--ok-soft);color:var(--ok)} .lvl.m{background:var(--accent-soft);color:var(--accent)} .lvl.a{background:var(--warn-soft);color:var(--warn)}
+/* glossary */
+.gloss-search{width:100%;max-width:420px;margin-bottom:12px}
+dl.gloss{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:0;max-width:min(100%,920px);border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+dl.gloss dt,dl.gloss dd{margin:0;padding:8px 12px;border-bottom:1px solid var(--line);font-size:.9rem}
+dl.gloss dt{font-weight:600;font-family:var(--f-mono);font-size:.84rem}
+@media (max-width:640px){dl.gloss{grid-template-columns:minmax(0,1fr)} dl.gloss dt{border-bottom:0;padding-bottom:0}}
+.faq details{border-bottom:1px solid var(--line);padding:10px 0;max-width:var(--measure)}
+.faq summary{cursor:pointer;font-weight:500}
+.faq details p,.faq details pre,.faq details ul{margin:.6em 0}
+.copy{float:right;font:inherit;font-size:.7rem;margin:-6px -8px 0 8px;padding:2px 8px;border-radius:5px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.k{color:var(--muted)}
+</style>
+
+<div class="mnav"><select id="mnav" aria-label="Jump to chapter"></select></div>
+<div class="shell">
+<aside class="rail" aria-label="Chapters">
+  <div class="brand">DNS Field Guide<small>$ dig +trace your-knowledge</small></div>
+  <div class="progress">
+    <div>Quiz score <b id="qscore">0 / 0</b></div><div class="bar"><i id="qbar"></i></div>
+    <div>Mini projects <b id="pscore">0 / 12</b></div><div class="bar"><i id="pbar"></i></div>
+  </div>
+  <nav id="railnav"></nav>
+  <button class="themebtn" id="resetbtn" type="button">Reset my progress</button>
+</aside>
+<main id="main">
+<header class="hero">
+  <div class="eyebrow">;; QUESTION SECTION: how does a name become an address?</div>
+  <h1>DNS, from the root zone to your pod's resolv.conf</h1>
+  <p class="lede">Every DNS concept and term a DevOps engineer meets, explained with diagrams you can step through, tools you can type into, quick checks, and twelve hands-on mini projects. Your quiz answers and project checkboxes are saved in this browser.</p>
+<div class="hero-q"><span class="cmt">$</span> dig <b>www.example.com</b> A +noall +answer
+<span class="cmt">www.example.com.   3600   IN   A   203.0.113.10</span>
+<span class="cmt">;  ^ name           ^ TTL  ^class ^type ^ data   — every record has these five parts</span></div>
+</header>
+
+<section id="mental-model" data-group="Foundations">
+<h2><span class="n">01</span>The mental model</h2>
+<div class="prose">
+<p>Computers talk to IP addresses. People remember names. The <b>Domain Name System</b> is the distributed, hierarchical database that maps one to the other, along with mail routes, service locations, certificate policies and proofs of domain ownership.</p>
+<p>Three ideas carry almost everything else in this guide:</p>
+<ol>
+<li><b>It is a tree.</b> Names are read right to left. The root (an empty label, written as the final dot) delegates <code>com.</code>, which delegates <code>example.com.</code>, which can delegate <code>eu.example.com.</code>. Nobody holds the whole database.</li>
+<li><b>Authority is delegated, answers are cached.</b> Each zone has servers that are <i>authoritative</i> for it. Everyone else (resolvers, browsers, operating systems, your pod) holds copies for as long as the TTL allows.</li>
+<li><b>Two kinds of server do completely different jobs.</b> <i>Recursive resolvers</i> go and find answers for clients. <i>Authoritative servers</i> only answer for the zones they host. Most DNS confusion comes from mixing these up.</li>
+</ol>
+</div>
+<pre class="ascii">                               .  (root zone, 13 named server sets, anycast)
+                               │
+        ┌──────────────┬───────┴────────┬───────────────┐
+       com.           net.             in.            arpa.          ◄── TLDs (run by registries)
+        │              │                │               │
+   example.com.   cloudflare.net.    co.in.        in-addr.arpa.     ◄── delegated zones
+        │                              │                │
+  ┌─────┼──────┐                  simform.co.in.    10.in-addr.arpa.
+ www   api   eu.example.com. ◄── a sub-zone only if NS records delegate it;
+                │                   otherwise "eu" is just a name inside example.com
+              app
+
+ FQDN:  app . eu . example . com . (root)
+        └─┬─┘ └┬─┘ └──┬──┘ └┬┘   └ empty label
+       labels, each ≤ 63 bytes, whole name ≤ 255 bytes on the wire</pre>
+<div class="note"><b>Analogy that holds up</b>The root servers are like a country's postal headquarters that only know which regional office handles each state. The regional office only knows which local post office handles each town. Only the local post office knows the street. A recursive resolver is the courier who walks the chain for you and remembers the route for a while.</div>
+</section>
+
+<section id="namespace" data-group="Foundations">
+<h2><span class="n">02</span>Names, zones and who owns them</h2>
+<div class="prose">
+<h3>Anatomy of a name</h3>
+<ul>
+<li><b>Label</b>: one dot-separated piece (<code>www</code>). 1 to 63 bytes. Letters, digits and hyphens for hostnames (LDH rule); DNS itself allows any byte, which is why <code>_dmarc</code> and <code>_sip._tcp</code> work. Comparison is case-insensitive.</li>
+<li><b>FQDN</b> (fully qualified domain name): the complete path to the root, ideally with the trailing dot: <code>www.example.com.</code>. Without the dot, software may append search domains (this matters a lot in Kubernetes, see chapter 13).</li>
+<li><b>TLD</b> (top-level domain): the label under the root. <b>gTLDs</b> (<code>.com</code>, <code>.org</code>, newer ones like <code>.dev</code>, <code>.app</code>), <b>ccTLDs</b> (<code>.in</code>, <code>.uk</code>), and the infrastructure TLD <code>.arpa</code> used for reverse DNS.</li>
+<li><b>Apex / zone apex / naked domain</b>: the name of the zone itself (<code>example.com.</code>), where the SOA and NS records live. Written <code>@</code> in zone files.</li>
+<li><b>Subdomain</b>: any name below another. Every name is a subdomain of the root.</li>
+<li><b>IDN</b> (internationalised domain name): Unicode names encoded as ASCII "punycode" with an <code>xn--</code> prefix, e.g. <code>bücher.de</code> → <code>xn--bcher-kva.de</code>. Watch for look-alike (homograph) domains.</li>
+</ul>
+
+<h3>Domain vs zone</h3>
+<p>A <b>domain</b> is a subtree of the namespace. A <b>zone</b> is the part of that subtree one set of authoritative servers is responsible for. <code>example.com</code> is one zone until someone adds NS records for <code>eu.example.com</code>; from then on <code>eu.example.com</code> is a separate zone with its own SOA, possibly run by another team or another provider. That act is <b>delegation</b>, and the NS records left in the parent are the <b>delegation point</b> (or zone cut).</p>
+<pre class="ascii"> example.com zone (Azure DNS)                eu.example.com zone (Route 53)
+ ┌───────────────────────────────┐          ┌──────────────────────────────┐
+ │ @    SOA ...                  │          │ @    SOA ...                 │
+ │ @    NS  ns1-01.azure-dns.com.│          │ @    NS  ns-12.awsdns-01.com.│
+ │ www  A   203.0.113.10         │   ┌────► │ app  A   198.51.100.7        │
+ │ eu   NS  ns-12.awsdns-01.com. │───┘      │                              │
+ └───────────────────────────────┘          └──────────────────────────────┘
+          delegation point (zone cut)  ─ parent says "ask them", child is authoritative</pre>
+
+<h3>Registry, registrar, registrant</h3>
+<div class="tw"><table>
+<tr><th>Role</th><th>What they do</th><th>Example</th></tr>
+<tr><td>Registry</td><td>Runs a TLD: its database and its authoritative servers</td><td>Verisign for <code>.com</code>, NIXI for <code>.in</code></td></tr>
+<tr><td>Registrar</td><td>Sells names and pushes your NS records into the registry over EPP</td><td>GoDaddy, Namecheap, Cloudflare Registrar, Route 53 Domains</td></tr>
+<tr><td>Registrant</td><td>You, the legal holder of the name</td><td>Your company</td></tr>
+<tr><td>DNS host</td><td>Runs the authoritative servers for your zone. Can be the registrar or someone else</td><td>Azure DNS, Route 53, Cloudflare</td></tr>
+<tr><td>ICANN / IANA</td><td>Coordinates the root zone and TLD policy</td><td>IANA maintains the root zone contents</td></tr>
+</table></div>
+<p><b>WHOIS</b> and its structured successor <b>RDAP</b> show who registered a name, where it is registered, when it expires and its <b>EPP status codes</b>. <code>clientTransferProhibited</code> (registrar lock) blocks unauthorised transfers; <code>serverHold</code> means the registry has pulled the name from DNS, often because of non-payment or abuse.</p>
+</div>
+<div class="gotcha"><b>Gotcha</b>Buying a domain at one company and hosting DNS at another is normal. Creating a zone in Azure DNS or Route 53 does nothing until the <b>registrar</b> is updated with that provider's NS names. Until then the registry still points the world at the old servers.</div>
+<div class="quiz" data-quiz="namespace"></div>
+<p class="related">In your repo: <code>quick-reference/dns_notes.md</code> §2 Key terms · <code>networking/networking_handbook.md</code> §7.1</p>
+</section>
+
+<section id="players" data-group="Foundations">
+<h2><span class="n">03</span>Who answers: resolvers and authoritative servers</h2>
+<div class="prose">
+<pre class="ascii">  your machine                     your network / ISP / public           the internet's authorities
+ ┌─────────────────────┐   RD=1   ┌─────────────────────────┐ RD=0  ┌────────┐ ┌──────┐ ┌─────────────┐
+ │ app → getaddrinfo() │ ───────► │  RECURSIVE RESOLVER     │ ────► │  root  │ │ TLD  │ │ authoritative│
+ │ stub resolver       │ ◄─────── │  (does the legwork,     │ ◄──── │servers │ │ .com │ │ example.com  │
+ │ + OS cache + hosts  │  answer  │   caches everything)    │       └────────┘ └──────┘ └─────────────┘
+ └─────────────────────┘          └─────────────────────────┘
+   "please find it for me"          "I'll ask around"           "here's who to ask next" / "here is the answer"</pre>
+<div class="tw"><table>
+<tr><th>Component</th><th>Job</th><th>Examples</th></tr>
+<tr><td>Stub resolver</td><td>Tiny client inside the OS or libc. Sends one recursive query (RD=1) to a configured resolver and waits.</td><td>glibc, musl, Windows DNS Client, <code>systemd-resolved</code></td></tr>
+<tr><td>Recursive resolver</td><td>Walks the tree with iterative queries, validates DNSSEC, caches answers and failures.</td><td>Unbound, BIND, PowerDNS Recursor, 1.1.1.1, 8.8.8.8, 9.9.9.9, Azure 168.63.129.16, AWS VPC resolver</td></tr>
+<tr><td>Forwarder</td><td>A resolver that hands queries to another resolver instead of walking the tree itself. Conditional forwarders do this only for chosen domains.</td><td>Windows DNS forwarders, dnsmasq, CoreDNS <code>forward</code></td></tr>
+<tr><td>Authoritative server</td><td>Answers only for zones it hosts, with the AA flag set. Never chases other names.</td><td>BIND, NSD, Knot, PowerDNS, Azure DNS, Route 53</td></tr>
+<tr><td>Primary / secondary</td><td>Primary holds the editable copy; secondaries copy it by zone transfer. Both are authoritative.</td><td>Older terms: master / slave</td></tr>
+<tr><td>Hidden primary</td><td>A primary that is not listed in NS records; only the public secondaries are.</td><td>Common for on-prem signing + cloud anycast</td></tr>
+<tr><td>Root servers</td><td>13 named server sets, <code>a</code> to <code>m.root-servers.net</code>, run by 12 organisations, served from well over a thousand anycast sites.</td><td>Resolvers ship a "root hints" file to find them</td></tr>
+</table></div>
+
+<h3>Recursive vs iterative queries</h3>
+<p>A <b>recursive</b> query (RD bit set) says "give me the final answer or an error". Stubs send these. An <b>iterative</b> query says "tell me what you know". Resolvers send these to authoritative servers, which reply with either the answer or a <b>referral</b>: "I don't have it, but these NS servers do".</p>
+
+<h3>How your OS decides where to ask</h3>
+<ul>
+<li><b>Linux:</b> <code>/etc/nsswitch.conf</code> line <code>hosts: files dns</code> means check <code>/etc/hosts</code> first, then DNS. Resolver IPs and search domains are in <code>/etc/resolv.conf</code>. On systemd systems that file usually points at the local stub <code>127.0.0.53</code>; see the real upstreams with <code>resolvectl status</code>.</li>
+<li><b>Windows:</b> hosts file at <code>C:\Windows\System32\drivers\etc\hosts</code>, per-adapter DNS servers, NRPT rules for split DNS, cache via <code>ipconfig /displaydns</code>.</li>
+<li><b>macOS:</b> <code>scutil --dns</code> shows per-domain resolvers; <code>/etc/resolver/</code> files add conditional resolvers.</li>
+<li><b>Browsers</b> may keep their own cache and may use DNS over HTTPS directly, bypassing the OS (chapter 8).</li>
+</ul>
+<p><b>mDNS</b> (multicast DNS, UDP 5353, the <code>.local</code> names used by Bonjour/Avahi) and Windows <b>LLMNR</b>/NetBIOS are local-network name protocols, not part of global DNS.</p>
+</div>
+<div class="gotcha"><b>Gotcha</b>An authoritative server that also does recursion for the internet is an <b>open resolver</b>. It will be abused for DDoS amplification. Keep the roles on separate servers, or restrict recursion to your own networks (<code>allow-recursion</code> in BIND).</div>
+<div class="quiz" data-quiz="players"></div>
+</section>
+
+<section id="resolution" data-group="Foundations">
+<h2><span class="n">04</span>A lookup, step by step</h2>
+<div class="prose"><p>Pick a scenario and step through it. The packet panel shows what is actually on the wire at each hop: the flags, the sections, and what gets cached.</p></div>
+<div class="tool" id="sim">
+  <div class="tool-h"><strong>Resolution simulator</strong><span>Use ← → keys or the buttons</span></div>
+  <div class="row" id="sim-scen" role="tablist" aria-label="Scenario"></div>
+  <div class="sim-grid" style="margin-top:12px">
+    <div>
+      <svg class="sim-svg" viewBox="0 0 520 330" role="img" aria-label="Resolution path diagram">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <g id="sim-edges"></g><g id="sim-nodes"></g><g id="sim-cache"></g>
+      </svg>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="sim-prev" type="button">← Back</button>
+        <button class="btn primary" id="sim-next" type="button">Next →</button>
+        <button class="btn" id="sim-play" type="button">Play</button>
+        <button class="btn" id="sim-reset" type="button">Restart</button>
+      </div>
+    </div>
+    <div aria-live="polite">
+      <div class="sim-step" id="sim-step"></div>
+      <div class="sim-title" id="sim-title"></div>
+      <div id="sim-text" style="font-size:.92rem"></div>
+      <div class="sim-pkt" id="sim-pkt"></div>
+    </div>
+  </div>
+</div>
+<div class="prose">
+<h3>Things the simulator makes visible</h3>
+<ul>
+<li><b>Referrals</b> come back with an empty ANSWER section and NS records in AUTHORITY. <b>Glue</b> records (the A/AAAA of those NS names) ride along in ADDITIONAL when the NS names sit inside the zone being delegated, otherwise the resolver could never reach them.</li>
+<li><b>QNAME minimisation</b> (RFC 9156): modern resolvers ask the root only about <code>com.</code>, not your full name, which leaks less of your browsing to each level.</li>
+<li><b>Caching happens at every level</b>. After one cold lookup the resolver knows the <code>.com</code> servers for two days and the <code>example.com</code> servers for their TTL, so the next lookup in that zone is a single hop.</li>
+<li><b>Happy Eyeballs</b>: clients usually ask for AAAA and A in parallel and race the connections (RFC 8305).</li>
+</ul>
+</div>
+<div class="quiz" data-quiz="resolution"></div>
+<p class="related">In your repo: <code>quick-reference/dns_notes.md</code> §4 · <code>networking/networking_handbook.md</code> §7.3</p>
+</section>
+
+<section id="records" data-group="Records &amp; zones">
+<h2><span class="n">05</span>Record types</h2>
+<div class="prose">
+<p>A <b>resource record</b> (RR) has five fields: <b>owner name</b>, <b>TTL</b>, <b>class</b> (almost always <code>IN</code> for Internet; <code>CH</code> shows up in server-identity queries like <code>dig CH TXT version.bind</code>), <b>type</b>, and <b>RDATA</b> (the type-specific data). All records with the same name, class and type form an <b>RRset</b>. RRsets are cached, signed and returned as a unit, and every record in an RRset should share one TTL.</p>
+</div>
+<div class="tool" id="rx">
+  <div class="tool-h"><strong>Record explorer</strong><span>Pick a type to see syntax, a real dig answer and the traps</span></div>
+  <div class="rgrid" id="rx-chips"></div>
+  <div class="rdetail" id="rx-detail"></div>
+</div>
+<div class="prose">
+<h3>CNAME vs ALIAS vs alias records</h3>
+<p>The apex must hold SOA and NS records, and a CNAME cannot coexist with any other data, so a CNAME at <code>example.com.</code> is illegal. Providers solve "point my bare domain at a load balancer" with non-standard, server-side features:</p>
+<div class="tw"><table>
+<tr><th>Feature</th><th>Provider</th><th>How it works</th></tr>
+<tr><td>Alias record</td><td>Route 53</td><td>An A/AAAA record whose value Route 53 resolves internally to an AWS resource (ALB, CloudFront, S3 website). Allowed at apex; queries to AWS targets are free.</td></tr>
+<tr><td>Alias record set</td><td>Azure DNS</td><td>An A/AAAA/CNAME that references an Azure resource (Public IP, Traffic Manager, Front Door). Tracks IP changes automatically, and allowed at apex.</td></tr>
+<tr><td>CNAME flattening</td><td>Cloudflare</td><td>You enter a CNAME at the apex; Cloudflare resolves it and serves A/AAAA.</td></tr>
+<tr><td>ALIAS / ANAME</td><td>DNSimple, NS1 and others</td><td>Same idea, vendor-specific. ANAME was a draft standard that never finished.</td></tr>
+</table></div>
+<p>The standard answer for new designs is the <b>HTTPS</b> record type (RFC 9460), which supports apex aliasing (<code>AliasMode</code>) and advertises HTTP/3 and ECH in one lookup. Browser support is growing; it supplements rather than replaces A/AAAA today.</p>
+</div>
+<div class="quiz" data-quiz="records"></div>
+<p class="related">In your repo: <code>quick-reference/dns_notes.md</code> §3 · <code>networking/networking_handbook.md</code> §7.2</p>
+</section>
+
+<section id="zones" data-group="Records &amp; zones">
+<h2><span class="n">06</span>Zone files, SOA and delegation</h2>
+<div class="prose">
+<p>A <b>zone file</b> (RFC 1035 "master file" format) is the text form of a zone. BIND, NSD, Knot and CoreDNS read it directly, and Azure DNS (<code>az network dns zone import</code>) and Route 53 (Route 53 console import) can import it.</p>
+<pre><span class="cmt">; directives</span>
+$ORIGIN lab.test.        <span class="cmt">; appended to every name that does not end in a dot</span>
+$TTL    300              <span class="cmt">; default TTL for records that do not set one</span>
+
+<span class="cmt">; owner  TTL  class type  RDATA</span>
+@        3600 IN    SOA   ns1.lab.test. hostmaster.lab.test. (
+                          2026111501 <span class="cmt">; serial  YYYYMMDDnn, must increase on every change</span>
+                          3600       <span class="cmt">; refresh how often secondaries check the serial</span>
+                          600        <span class="cmt">; retry   wait after a failed refresh</span>
+                          1209600    <span class="cmt">; expire  secondaries stop answering after this long without the primary</span>
+                          300 )      <span class="cmt">; minimum TTL for negative answers (NXDOMAIN/NODATA)</span>
+         IN NS  ns1        <span class="cmt">; blank owner = same as previous line (@); "ns1" becomes ns1.lab.test.</span>
+ns1      IN A   10.10.0.2  <span class="cmt">; glue-style address for an in-zone name server</span></pre>
+<ul>
+<li><b>MNAME</b> (<code>ns1.lab.test.</code>): the primary server. <b>RNAME</b> (<code>hostmaster.lab.test.</code>): the admin mailbox with the first dot replacing <code>@</code>, so this means <code>hostmaster@lab.test</code>.</li>
+<li><b>Trailing dot</b>: <code>www.example.com.</code> is absolute. <code>www.example.com</code> (no dot) inside <code>$ORIGIN lab.test.</code> becomes <code>www.example.com.lab.test.</code> This is the number one zone-file bug.</li>
+<li><b>Glue records</b>: if <code>example.com</code> is served by <code>ns1.example.com</code>, the parent <code>.com</code> zone must also carry ns1's address, or nobody could find it (circular dependency). Registrars call these "host records" or "child name servers".</li>
+<li><b>Lame delegation</b>: the parent lists a server that does not actually answer authoritatively for the zone. Resolvers waste time on it, and you get intermittent SERVFAIL.</li>
+<li><b>Empty non-terminal</b>: <code>b.a.lab.test</code> exists but <code>a.lab.test</code> has no records. <code>a.lab.test</code> still "exists": queries for it return NODATA, not NXDOMAIN.</li>
+<li><b>Wildcard</b> <code>*.dev.lab.test.</code> answers for names that do not exist under <code>dev</code>. It never overrides a name that does exist, including empty non-terminals, and <code>*</code> only works as the leftmost label.</li>
+</ul>
+</div>
+<div class="tool" id="zp">
+  <div class="tool-h"><strong>Zone playground</strong><span>Edit the zone, then query it like an authoritative server would answer</span></div>
+  <div class="split">
+    <div class="panel">
+      <textarea id="zp-text" rows="22" spellcheck="false" aria-label="Zone file"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="zp-reset" type="button">Restore sample</button><button class="btn" id="zp-break" type="button">Load a broken zone</button></div>
+    </div>
+    <div class="panel">
+      <h4>Lint</h4>
+      <ul class="lint" id="zp-lint"></ul>
+      <h4 style="margin-top:14px">Query</h4>
+      <div class="row">
+        <input type="text" id="zp-q" value="www.lab.test" aria-label="Query name" style="flex:1;min-width:160px">
+        <select id="zp-t" aria-label="Query type"></select>
+        <button class="btn primary" id="zp-go" type="button">dig</button>
+      </div>
+      <div class="row" style="margin-top:6px;font-size:.8rem;color:var(--muted)">Try:
+        <button class="chip" data-try="lab.test MX" type="button">lab.test MX</button>
+        <button class="chip" data-try="www.lab.test AAAA" type="button">www AAAA</button>
+        <button class="chip" data-try="nope.lab.test A" type="button">nope A</button>
+        <button class="chip" data-try="feature-42.dev.lab.test A" type="button">wildcard</button>
+        <button class="chip" data-try="app.k8s.lab.test A" type="button">delegated</button>
+      </div>
+      <div class="out" id="zp-out" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<div class="quiz" data-quiz="zones"></div>
+</section>
+
+<section id="caching" data-group="Records &amp; zones">
+<h2><span class="n">07</span>Caching, TTL and the "propagation" myth</h2>
+<div class="prose">
+<p>DNS changes do not propagate outward. Every resolver that cached the old answer keeps serving it until its copy's TTL hits zero, then fetches the new one. "Propagation time" is just <b>the TTL that was in effect before you made the change</b>, plus any caches that ignore TTLs.</p>
+<pre class="ascii"> t=0      resolver fetches www → 203.0.113.10, TTL 3600          cache: [3600s left]
+ t=600    you change www → 198.51.100.20 at the authoritative     cache: [3000s left] still OLD
+ t=3600   cached copy expires, next query fetches the new value   cache: NEW, TTL restarts
+          ▲ worst case: clients see the old IP for up to the OLD TTL after your change</pre>
+<h3>Layers of cache</h3>
+<p>Browser (Chrome keeps about a minute), OS stub cache (Windows DNS Client, <code>systemd-resolved</code>, macOS <code>mDNSResponder</code>), language runtimes (the JVM can cache forever with a security manager; set <code>networkaddress.cache.ttl</code>), connection pools that resolve once and hold the socket, local forwarders, the recursive resolver, and finally the authoritative server.</p>
+<h3>Negative caching</h3>
+<p>NXDOMAIN and NODATA answers are cached too (RFC 2308), for <b>min(SOA TTL, SOA minimum field)</b>. If you query a name before creating it, resolvers may keep saying "does not exist" for that long after you create it.</p>
+<h3>Other caching behaviour worth knowing</h3>
+<ul>
+<li><b>TTL clamping</b>: resolvers may enforce a minimum or maximum TTL (Unbound <code>cache-min-ttl</code>/<code>cache-max-ttl</code>; CoreDNS <code>cache</code> plugin's max).</li>
+<li><b>Prefetch</b>: popular records are refreshed shortly before they expire so users never wait.</li>
+<li><b>Serve-stale</b> (RFC 8767): if authoritative servers are unreachable, a resolver may serve expired data rather than fail.</li>
+<li><b>NS records are cached separately</b> from the zone's data. Changing name servers at the registrar is governed by the parent's NS TTL, often 1 to 2 days for <code>.com</code>.</li>
+</ul>
+</div>
+<div class="tool" id="ttl">
+  <div class="tool-h"><strong>Cutover planner</strong><span>Plan an IP change so no client sees the old address for long</span></div>
+  <div class="row" style="align-items:end">
+    <label class="f">Current TTL (seconds)<input type="number" id="ttl-old" value="3600" min="0"></label>
+    <label class="f">Low TTL for the change<input type="number" id="ttl-low" value="60" min="0"></label>
+    <label class="f">Planned cutover<input type="datetime-local" id="ttl-at"></label>
+  </div>
+  <ol class="tl" id="ttl-out"></ol>
+</div>
+<div class="gotcha"><b>Gotcha</b>Lowering the TTL at the moment of cutover does nothing for clients that already cached the old record with the long TTL. Lower it at least one <i>old</i> TTL ahead of time, and keep the old server running until one more TTL has passed after the switch.</div>
+<div class="quiz" data-quiz="caching"></div>
+<p class="related">In your repo: <code>quick-reference/dns_notes.md</code> §5 TTL strategy for migration</p>
+</section>
+
+<section id="wire" data-group="Protocol">
+<h2><span class="n">08</span>On the wire: messages, transport, encrypted DNS</h2>
+<div class="prose">
+<p>Queries and responses use the same message format: a 12-byte header and four sections.</p>
+<pre class="ascii"> ┌──────────────────────────────────────────────┐
+ │ HEADER  ID(16) │ FLAGS(16) │ QD │ AN │ NS │ AR  │  counts of records in each section
+ ├──────────────────────────────────────────────┤
+ │ QUESTION    name + type + class               │  what was asked (echoed in the reply)
+ │ ANSWER      RRs that answer the question       │
+ │ AUTHORITY   NS (referral) or SOA (negative)    │
+ │ ADDITIONAL  glue, OPT pseudo-record (EDNS)     │
+ └──────────────────────────────────────────────┘
+ Names inside use length-prefixed labels:  3 www 7 example 3 com 0
+ and compression pointers (0xC0..) to reuse earlier names in the same message.</pre>
+</div>
+<div class="tool" id="bits">
+  <div class="tool-h"><strong>Header flags decoder</strong><span>Click bits to flip them, or load a preset</span></div>
+  <div class="row" id="bits-presets"></div>
+  <div class="bits" id="bits-grid"></div>
+  <div class="row" style="justify-content:space-between;font-family:var(--f-mono);font-size:.82rem"><span id="bits-hex"></span><span id="bits-dig"></span></div>
+  <div class="explain" id="bits-text"></div>
+</div>
+<div class="prose">
+<h3>Response codes (RCODE)</h3>
+<div class="tw"><table>
+<tr><th>Code</th><th>Name</th><th>Meaning in practice</th></tr>
+<tr><td>0</td><td>NOERROR</td><td>Success. With an empty ANSWER this is <b>NODATA</b>: the name exists but has no record of that type.</td></tr>
+<tr><td>1</td><td>FORMERR</td><td>Server could not parse the query. Often an old middlebox choking on EDNS.</td></tr>
+<tr><td>2</td><td>SERVFAIL</td><td>Resolver could not get an answer: all authoritative servers unreachable or lame, DNSSEC validation failed, or a timeout upstream.</td></tr>
+<tr><td>3</td><td>NXDOMAIN</td><td>The name does not exist at all (for any type). Authoritative answer.</td></tr>
+<tr><td>4</td><td>NOTIMP</td><td>Opcode not supported.</td></tr>
+<tr><td>5</td><td>REFUSED</td><td>Policy says no: recursion not allowed for you, zone not hosted here, ACL.</td></tr>
+</table></div>
+<p>EDNS adds <b>Extended DNS Errors</b> (RFC 8914) that explain why, for example "DNSSEC Bogus" or "Stale Answer". Recent <code>dig</code> versions print them as <code>EDE:</code>.</p>
+
+<h3>UDP, TCP and EDNS(0)</h3>
+<ul>
+<li>Port <b>53</b>. Queries use <b>UDP</b> by default. Classic DNS limited UDP replies to 512 bytes.</li>
+<li><b>EDNS(0)</b> (RFC 6891) adds an OPT pseudo-record that advertises a bigger UDP buffer, the DO bit for DNSSEC, and options such as cookies and Client Subnet. After DNS Flag Day 2020 the recommended buffer is <b>1232 bytes</b> to avoid IP fragmentation.</li>
+<li>If the answer does not fit, the server sets <b>TC</b> (truncated) and the client retries over <b>TCP</b>. TCP 53 is mandatory (RFC 7766), and is also used for zone transfers. Firewalls that allow only UDP 53 break large answers, DNSSEC and AXFR.</li>
+<li><b>Transaction ID</b> (16 bits) plus a random <b>source port</b> are what stop off-path attackers forging replies (chapter 14).</li>
+<li><b>EDNS Client Subnet</b> (ECS, RFC 7871): a resolver may pass a truncated client subnet so GeoDNS answers by user location rather than resolver location. Privacy cost; many resolvers send it only to selected CDNs.</li>
+</ul>
+
+<h3>Encrypted DNS</h3>
+<div class="tw"><table>
+<tr><th>Protocol</th><th>Transport</th><th>Notes</th></tr>
+<tr><td>Do53</td><td>UDP/TCP 53</td><td>Plain text; anyone on path can read or tamper.</td></tr>
+<tr><td>DoT</td><td>TLS on TCP 853 (RFC 7858)</td><td>Easy to identify and block by port. Android "Private DNS" uses it.</td></tr>
+<tr><td>DoH</td><td>HTTPS on 443 (RFC 8484)</td><td>Looks like web traffic. Browsers can use it directly, bypassing the OS resolver and your corporate split DNS.</td></tr>
+<tr><td>DoQ</td><td>QUIC on UDP 853 (RFC 9250)</td><td>Low latency, no head-of-line blocking.</td></tr>
+<tr><td>DNSSEC</td><td>Any of the above</td><td>Proves <i>authenticity</i> of data; does not encrypt. Encryption and DNSSEC solve different problems.</td></tr>
+</table></div>
+</div>
+<div class="gotcha"><b>Gotcha</b>Enterprises that rely on internal-only names see "it works in Edge but not in Firefox" when the browser's DoH skips the corporate resolver. Firefox checks the canary domain <code>use-application-dns.net</code>: if your resolver returns NXDOMAIN for it, Firefox disables automatic DoH. Group Policy can also control it.</div>
+<div class="quiz" data-quiz="wire"></div>
+</section>
+
+<section id="transfers" data-group="Protocol">
+<h2><span class="n">09</span>Zone transfers and keeping secondaries in sync</h2>
+<div class="prose">
+<pre class="ascii">  PRIMARY (editable)                                   SECONDARY
+  serial 2026111502                                    serial 2026111501
+      │  1. NOTIFY (UDP) "zone changed"  ─────────────────►│
+      │◄──────────── 2. SOA query: what's your serial? ─────│
+      │  3. serial 2026111502 > 2026111501, need update     │
+      │◄──────────── 4. IXFR (TCP) "changes since ...501"  ─│   falls back to AXFR (whole zone)
+      │  5. diff or full zone, signed with TSIG ──────────►│   if no history
+  Without NOTIFY the secondary still polls every REFRESH; after EXPIRE with no contact it stops answering.</pre>
+<ul>
+<li><b>AXFR</b>: full zone transfer over TCP. <b>IXFR</b> (RFC 1995): incremental, only the changes.</li>
+<li><b>NOTIFY</b> (RFC 1996): primary tells secondaries to check now instead of waiting for REFRESH.</li>
+<li><b>TSIG</b> (RFC 8945): shared-secret HMAC that authenticates transfers and dynamic updates. Generate with <code>tsig-keygen</code>.</li>
+<li><b>Serial arithmetic</b>: serials compare with 32-bit wraparound (RFC 1982). If someone sets a serial too high, you cannot simply lower it; you need a two-step increment through the wrap.</li>
+<li><b>Dynamic DNS updates</b> (RFC 2136): clients change records programmatically (<code>nsupdate</code>). Active Directory uses secure dynamic updates; Kubernetes ExternalDNS can use RFC 2136 too.</li>
+<li><b>Catalog zones</b> (RFC 9432): a special zone that lists which zones secondaries should serve, so adding a zone needs no config change on every secondary.</li>
+</ul>
+</div>
+<div class="gotcha"><b>Gotcha</b>An open AXFR (<code>allow-transfer { any; }</code>) hands attackers your full internal map: every host, test environment and forgotten VPN endpoint. Test yours with <code>dig @ns1.yourdomain AXFR yourdomain</code>; it should be refused.</div>
+<div class="quiz" data-quiz="transfers"></div>
+</section>
+
+<section id="dnssec" data-group="Protocol">
+<h2><span class="n">10</span>DNSSEC: signed answers and the chain of trust</h2>
+<div class="prose">
+<p>DNSSEC adds digital signatures so a validating resolver can prove an answer came from the zone owner and was not modified. It does not hide anything.</p>
+<pre class="ascii">  ROOT  .        DNSKEY (KSK, the root trust anchor shipped in every validating resolver)
+          │       DS  for com.  ── hash of com's KSK, signed by root's ZSK
+          ▼
+  TLD   com.     DNSKEY (KSK + ZSK)    ◄ resolver checks: hash(com KSK) == DS in root ?
+          │       DS  for example.com. signed by com's ZSK
+          ▼
+  ZONE  example.com.  DNSKEY (KSK + ZSK) ◄ hash(KSK) == DS in com ?
+                      A 203.0.113.10
+                      RRSIG(A)  ◄ signature by ZSK, checked with the DNSKEY
+  Any broken link ⇒ "bogus" ⇒ validating resolver returns SERVFAIL (data withheld)</pre>
+<div class="tw"><table>
+<tr><th>Record</th><th>Purpose</th></tr>
+<tr><td><code>DNSKEY</code></td><td>Public keys of the zone. Flag 257 = KSK (key-signing key, signs the DNSKEY RRset), flag 256 = ZSK (zone-signing key, signs everything else).</td></tr>
+<tr><td><code>RRSIG</code></td><td>A signature over one RRset, with inception and expiration times.</td></tr>
+<tr><td><code>DS</code></td><td>Delegation signer: hash of the child's KSK, published in the <b>parent</b> zone. You upload it at your registrar.</td></tr>
+<tr><td><code>NSEC</code> / <code>NSEC3</code></td><td>Authenticated denial of existence: signed proof that a name or type does not exist. NSEC lists the next name, which allows "zone walking"; NSEC3 uses hashed names to make that harder.</td></tr>
+<tr><td><code>CDS</code> / <code>CDNSKEY</code></td><td>Child publishes what its DS should be, so parents that support it can update automatically (RFC 7344, 8078).</td></tr>
+</table></div>
+<ul>
+<li><b>Validation states</b>: <i>secure</i> (chain verified, AD flag set), <i>insecure</i> (provably unsigned, no DS in parent), <i>bogus</i> (signatures fail → SERVFAIL), <i>indeterminate</i>.</li>
+<li><b>Algorithms</b>: 8 (RSA/SHA-256) is still common; 13 (ECDSA P-256) is the modern default with small signatures; 15 (Ed25519) is growing.</li>
+<li><b>Key rollovers</b>: ZSK rolls are internal to the zone. KSK rolls need a DS update at the parent; that is where outages happen. Combined CSK (single key) is simpler and common with managed signing.</li>
+<li><b>Debug</b>: <code>dig +dnssec</code> shows RRSIGs; <code>dig +cd</code> (checking disabled) returns data a validator would reject, which tells you DNSSEC is the problem; <code>delv</code> explains validation step by step; DNSViz (dnsviz.net) draws the chain.</li>
+<li><b>Cloud support</b>: Route 53 and Azure DNS (public zones) support DNSSEC signing; Cloudflare offers one-click signing. Each gives you the DS to add at the registrar.</li>
+</ul>
+</div>
+<div class="gotcha"><b>Gotcha</b>Moving a signed domain to a new DNS provider without first removing (or pre-publishing) the DS record makes the whole domain SERVFAIL for every validating resolver, which includes 1.1.1.1, 8.8.8.8 and 9.9.9.9. Remove the DS, wait out its TTL, migrate, then re-sign and add the new DS.</div>
+<div class="quiz" data-quiz="dnssec"></div>
+</section>
+
+<section id="email" data-group="Protocol">
+<h2><span class="n">11</span>DNS for email</h2>
+<div class="prose">
+<pre class="ascii"> sender MTA wants to deliver to priya@example.com
+   1. MX example.com?           → 10 mx1.example.com.  20 mx2.example.com.  (lowest number first)
+   2. A/AAAA mx1.example.com?    → 203.0.113.25
+   ── receiving server then checks the sender's domain ──
+   3. TXT sender.com             → "v=spf1 include:_spf.google.com -all"       is this IP allowed?
+   4. TXT s1._domainkey.sender.com → "v=DKIM1; k=rsa; p=MIIB..."               does the signature verify?
+   5. TXT _dmarc.sender.com      → "v=DMARC1; p=reject; rua=mailto:dmarc@sender.com"  what if both fail?
+   6. PTR of the connecting IP   → must resolve back to a name that resolves to the same IP (FCrDNS)</pre>
+<div class="tw"><table>
+<tr><th>Record</th><th>Lives at</th><th>Key points</th></tr>
+<tr><td>MX</td><td>domain</td><td>Preference + host name. The target must be an A/AAAA name, never a CNAME or IP. <code>0 .</code> ("null MX", RFC 7505) means "this domain accepts no mail".</td></tr>
+<tr><td>SPF</td><td>TXT at domain</td><td>Exactly one <code>v=spf1</code> record. Maximum <b>10 DNS-querying mechanisms</b> (<code>include</code>, <code>a</code>, <code>mx</code>, <code>exists</code>, <code>redirect</code>), counted recursively; exceeding it is a permanent error. <code>-all</code> fail, <code>~all</code> softfail. The SPF RR type is obsolete.</td></tr>
+<tr><td>DKIM</td><td>TXT at <code>selector._domainkey</code></td><td>Public key for signatures. Selectors allow key rotation and one per sending service. 2048-bit keys need the TXT split into 255-byte strings.</td></tr>
+<tr><td>DMARC</td><td>TXT at <code>_dmarc</code></td><td>Policy <code>p=none|quarantine|reject</code>, alignment, aggregate reports (<code>rua</code>). Start at <code>none</code>, read reports, then tighten.</td></tr>
+<tr><td>PTR / FCrDNS</td><td><code>in-addr.arpa</code></td><td>Reverse zone is controlled by whoever owns the IP block: your cloud provider or ISP. Set it through them (e.g. an AWS Elastic IP reverse DNS request; Azure public IP <code>--reverse-fqdn</code>).</td></tr>
+<tr><td>MTA-STS / TLS-RPT</td><td>TXT <code>_mta-sts</code>, <code>_smtp._tls</code></td><td>Require TLS for inbound SMTP and get reports on failures.</td></tr>
+<tr><td>BIMI</td><td>TXT <code>default._bimi</code></td><td>Brand logo in inboxes. Requires DMARC enforcement.</td></tr>
+</table></div>
+<p>Since 2024, Google and Yahoo require bulk senders to have SPF, DKIM and DMARC in place. Missing or broken records are now a deliverability problem, not just a best practice.</p>
+</div>
+<div class="quiz" data-quiz="email"></div>
+<p class="related">In your repo: <code>quick-reference/dns_notes.md</code> §3 Email-specific TXT records</p>
+</section>
+
+<section id="routing" data-group="Operations">
+<h2><span class="n">12</span>DNS as a traffic director</h2>
+<div class="prose">
+<div class="tw"><table>
+<tr><th>Technique</th><th>How</th><th>Watch out for</th></tr>
+<tr><td>Round robin</td><td>Several A records in one RRset; order is shuffled per response</td><td>No health checks. Clients cache and pin to one IP. Not real load balancing.</td></tr>
+<tr><td>Weighted</td><td>Route 53 weighted; Azure Traffic Manager weighted</td><td>Good for canary (5% → new stack). Resolver caching makes splits approximate.</td></tr>
+<tr><td>Failover</td><td>Health check flips the answer from primary to secondary</td><td>Failover speed = health-check interval + TTL + client caching. Keep TTL low (30 to 60 s).</td></tr>
+<tr><td>Latency-based</td><td>Answer with the region that measured fastest for the resolver's location</td><td>Decision is about the resolver's location, not the user's (unless ECS is used).</td></tr>
+<tr><td>Geolocation / GeoDNS</td><td>Answer by country or continent</td><td>Data residency rules; VPN users get "wrong" answers. Always configure a default.</td></tr>
+<tr><td>Anycast</td><td>The same IP announced over BGP from many sites; routing picks the nearest</td><td>Not a DNS feature itself, but every root server, large resolver and managed DNS provider uses it.</td></tr>
+<tr><td>CDN CNAME</td><td><code>www CNAME xyz.cdn.net.</code>, then the CDN picks an edge per query</td><td>You give up control of the final answer; ensure the CDN has a valid cert for your name.</td></tr>
+</table></div>
+<h3>Split-horizon (split-brain) DNS</h3>
+<p>The same name returns different answers depending on who asks: internal clients get <code>10.0.4.20</code>, the internet gets <code>203.0.113.50</code>. Implemented with BIND <code>views</code>, Windows DNS policies, Route 53 public + private hosted zones of the same name, or Azure public + private DNS zones.</p>
+<pre class="ascii">                 app.example.com ?
+   laptop on VPN ───────────────► internal resolver ─► private zone ─► 10.0.4.20  (private endpoint)
+   phone on 4G   ───────────────► 8.8.8.8 ─► public zone (Azure DNS) ─► 203.0.113.50 (App Gateway)</pre>
+<h3>Conditional forwarding</h3>
+<p>"Send queries for <code>corp.local</code> to the domain controllers, and for <code>privatelink.database.windows.net</code> to Azure, and everything else to the internet." This is how hybrid on-prem and cloud networks share names. In Azure use <b>DNS Private Resolver</b> inbound/outbound endpoints; in AWS use <b>Route 53 Resolver</b> inbound/outbound endpoints and forwarding rules.</p>
+</div>
+<div class="quiz" data-quiz="routing"></div>
+</section>
+
+<section id="cloud-k8s" data-group="Operations">
+<h2><span class="n">13</span>DNS in Azure, AWS, Docker and Kubernetes</h2>
+<div class="prose">
+<h3>Azure</h3>
+<ul>
+<li><b>Azure-provided DNS</b> at <code>168.63.129.16</code>: the default resolver in every VNet. Resolves VM names within the VNet and public names.</li>
+<li><b>Azure DNS public zones</b>: authoritative hosting with alias record sets, delegation via four <code>nsX-YY.azure-dns.*</code> servers.</li>
+<li><b>Private DNS zones</b>: resolvable only from VNets that are <b>linked</b> to the zone. Auto-registration can create records for VMs.</li>
+<li><b>Private endpoints</b>: the public name <code>mystore.blob.core.windows.net</code> CNAMEs to <code>mystore.privatelink.blob.core.windows.net</code>. In a VNet linked to the <code>privatelink.blob.core.windows.net</code> private zone, that resolves to the private IP; outside, to the public IP.</li>
+<li><b>DNS Private Resolver</b>: managed inbound endpoint (on-prem → Azure private zones) and outbound endpoint with forwarding rulesets (Azure → on-prem domains). Replaces DNS-forwarder VMs.</li>
+</ul>
+<pre class="ascii"> VM in vnet-app ─► 168.63.129.16 ─ mystore.blob.core.windows.net ?
+                       │  public DNS says: CNAME mystore.privatelink.blob.core.windows.net
+                       │  private zone privatelink.blob.core.windows.net linked to vnet-app?
+                       ├── yes ─► A 10.1.2.5   (traffic stays on the private endpoint)
+                       └── no  ─► public IP    (blocked if public access is disabled ⇒ 403 / timeout)</pre>
+<h3>AWS</h3>
+<ul>
+<li><b>Route 53 Resolver</b> (the "Amazon-provided DNS") at the VPC CIDR base +2 (e.g. <code>10.0.0.2</code>) and <code>169.254.169.253</code>. Needs <code>enableDnsSupport</code>; <code>enableDnsHostnames</code> for public DNS names on instances.</li>
+<li><b>Public hosted zones</b> and <b>private hosted zones</b> (associated with VPCs, can be shared across accounts).</li>
+<li><b>Routing policies</b>: simple, weighted, latency, failover, geolocation, geoproximity, multivalue answer, IP-based.</li>
+<li><b>Resolver endpoints</b>, forwarding rules, and <b>Resolver DNS Firewall</b> for blocking domains from VPC workloads.</li>
+<li>RDS endpoints are CNAMEs; after failover the CNAME target changes. Low TTL plus app reconnect logic is how failover reaches clients.</li>
+</ul>
+<h3>Docker</h3>
+<p>Containers on user-defined networks use Docker's embedded resolver at <code>127.0.0.11</code>, which resolves container and service names and forwards everything else to the host's resolvers. The default <code>bridge</code> network does not get name resolution between containers. In Compose, service names are DNS names.</p>
+<h3>Kubernetes</h3>
+<pre class="ascii"> pod /etc/resolv.conf
+   nameserver 10.96.0.10            ◄ kube-dns Service ClusterIP → CoreDNS pods
+   search shop.svc.cluster.local svc.cluster.local cluster.local
+   options ndots:5
+
+ service records:  &lt;svc&gt;.&lt;ns&gt;.svc.cluster.local        A  → ClusterIP
+ headless (clusterIP: None):  same name                  A  → every ready pod IP
+ statefulset pod:  &lt;pod&gt;.&lt;svc&gt;.&lt;ns&gt;.svc.cluster.local A  → that pod
+ named port:       _http._tcp.&lt;svc&gt;.&lt;ns&gt;.svc.cluster.local SRV</pre>
+<p><b>ndots:5</b> means any name with fewer than five dots is tried with every search domain first. A pod calling <code>api.github.com</code> (2 dots) sends <code>api.github.com.shop.svc.cluster.local</code>, then <code>.svc.cluster.local</code>, then <code>.cluster.local</code> (each for A and AAAA, so 6 NXDOMAIN round trips) before the real query. Fixes: use a trailing dot (<code>api.github.com.</code>), set <code>dnsConfig.options ndots: "2"</code> on the pod, or run <b>NodeLocal DNSCache</b>.</p>
+<ul>
+<li><b>CoreDNS</b> config lives in the <code>coredns</code> ConfigMap in <code>kube-system</code> (the Corefile). Add stub domains with an extra server block and <code>forward</code>. AKS uses the <code>coredns-custom</code> ConfigMap instead; editing <code>coredns</code> directly gets overwritten.</li>
+<li><b>dnsPolicy</b>: <code>ClusterFirst</code> (default), <code>Default</code> (inherit node's resolver, confusingly named), <code>None</code> (supply <code>dnsConfig</code> yourself), <code>ClusterFirstWithHostNet</code> for hostNetwork pods.</li>
+<li><b>ExternalDNS</b> watches Ingress/Service objects and creates records in Route 53, Azure DNS, Cloudflare and others. Use <code>--policy=upsert-only</code> and a TXT ownership registry so it never deletes records it does not own.</li>
+<li><b>conntrack races</b>: parallel A and AAAA UDP queries from one socket could drop packets on older kernels, causing 5-second lookup delays. Workarounds: <code>single-request-reopen</code>, NodeLocal DNSCache, or TCP.</li>
+</ul>
+</div>
+<div class="quiz" data-quiz="cloud"></div>
+<p class="related">In your repo: <code>quick-reference/dns_notes.md</code> §6 Azure DNS and the private endpoint pattern · <code>kubernetes/kubernetes_handbook.md</code> networking chapter</p>
+</section>
+
+<section id="security" data-group="Operations">
+<h2><span class="n">14</span>Attacks and defences</h2>
+<div class="prose">
+<div class="tw"><table>
+<tr><th>Threat</th><th>What happens</th><th>Defence</th></tr>
+<tr><td>Cache poisoning (Kaminsky, 2008)</td><td>Attacker races forged replies to a resolver, guessing transaction ID, to plant a fake NS for a whole domain.</td><td>Source-port randomisation, 0x20 case randomisation, DNS cookies, DNSSEC validation.</td></tr>
+<tr><td>Amplification / reflection DDoS</td><td>Small spoofed queries to open resolvers return large answers to the victim.</td><td>No open resolvers, Response Rate Limiting (RRL), BCP 38 ingress filtering.</td></tr>
+<tr><td>Subdomain takeover</td><td><code>shop CNAME old-app.azurewebsites.net.</code> remains after the app is deleted; anyone can claim that app name and serve content on your domain.</td><td>Delete DNS before deprovisioning resources, scan for dangling CNAMEs, use Azure domain verification IDs / asuid TXT records.</td></tr>
+<tr><td>Domain hijacking</td><td>Registrar account takeover lets attackers change NS records.</td><td>MFA, registrar lock, registry lock for critical names, monitoring NS changes.</td></tr>
+<tr><td>DNS tunnelling / exfiltration</td><td>Data encoded in query names (<code>c2VjcmV0.evil.com</code>) passes through firewalls that allow DNS.</td><td>Force all DNS through your resolvers, block outbound 53/853 elsewhere, alert on long or high-entropy names.</td></tr>
+<tr><td>DNS rebinding</td><td>A malicious site's name first resolves to its server, then to <code>127.0.0.1</code> or a LAN IP, letting browser JS reach internal services.</td><td>Resolvers that strip private IPs from public answers, Host header checks, authentication on local services.</td></tr>
+<tr><td>NXDOMAIN hijacking</td><td>ISPs or resolvers replace NXDOMAIN with an ad page IP, which breaks software that relies on failures.</td><td>Use a resolver that does not do this.</td></tr>
+<tr><td>Typosquatting / homographs</td><td><code>rnicrosoft.com</code>, Unicode look-alikes.</td><td>Brand monitoring, register common variants, browser IDN display rules.</td></tr>
+</table></div>
+<p><b>Protective DNS</b>: resolvers that block known-bad domains (Quad9, Cloudflare 1.1.1.2, Route 53 Resolver DNS Firewall, Azure DNS security policy). On your own resolvers the standard mechanism is <b>RPZ</b> (Response Policy Zones), a zone of rewrite rules that BIND, Unbound and PowerDNS understand.</p>
+</div>
+<div class="quiz" data-quiz="security"></div>
+</section>
+
+<section id="troubleshooting" data-group="Operations">
+<h2><span class="n">15</span>Troubleshooting toolkit</h2>
+<div class="prose">
+<h3>Read dig output like a pro</h3>
+<p>Click any highlighted part.</p>
+</div>
+<div class="tool" id="digx">
+  <div class="tool-h"><strong>dig output decoder</strong><span>dig www.example.com</span></div>
+  <div class="dig" id="digx-out"></div>
+  <div class="explain" id="digx-text">Select a highlighted field to see what it means.</div>
+</div>
+<div class="prose">
+<h3>Commands you will actually use</h3>
+<pre><span class="cmt"># basics</span>
+dig example.com                      <span class="cmt"># A record via your configured resolver</span>
+dig example.com MX +short            <span class="cmt"># just the data</span>
+dig @1.1.1.1 example.com             <span class="cmt"># ask a specific resolver</span>
+dig @ns1-01.azure-dns.com example.com <span class="cmt"># ask the authoritative server directly (bypass all caches)</span>
+dig +trace example.com               <span class="cmt"># walk root → TLD → authoritative yourself</span>
+dig +norecurse @a.root-servers.net com NS   <span class="cmt"># one iterative step</span>
+dig -x 8.8.8.8                       <span class="cmt"># reverse lookup (PTR)</span>
+dig example.com NS +short            <span class="cmt"># which servers does the world think are authoritative?</span>
+dig example.com SOA +multiline       <span class="cmt"># serial, timers, negative TTL</span>
+dig +dnssec example.com / dig +cd example.com / delv example.com   <span class="cmt"># DNSSEC debugging</span>
+dig +tcp example.com                 <span class="cmt"># force TCP (test firewalls)</span>
+dig @ns1.example.com example.com AXFR <span class="cmt"># should be REFUSED from outside</span>
+
+<span class="cmt"># other tools</span>
+host example.com ; nslookup example.com 8.8.8.8 ; kdig +tls @1.1.1.1 example.com   <span class="cmt"># kdig = Knot's dig, does DoT/DoH</span>
+getent hosts example.com             <span class="cmt"># what the APP sees: nsswitch + /etc/hosts + DNS</span>
+resolvectl query example.com ; resolvectl status ; resolvectl flush-caches   <span class="cmt"># systemd-resolved</span>
+sudo tcpdump -ni any port 53         <span class="cmt"># see the real queries leaving the box</span>
+
+<span class="cmt"># Windows PowerShell</span>
+Resolve-DnsName example.com -Type MX -Server 1.1.1.1
+Resolve-DnsName example.com -DnsOnly  <span class="cmt"># skip hosts file / LLMNR / NetBIOS</span>
+ipconfig /displaydns ; ipconfig /flushdns ; Clear-DnsClientCache
+Get-DnsClientServerAddress
+
+<span class="cmt"># macOS</span>
+sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
+scutil --dns</pre>
+
+<h3>Triage flow</h3>
+<pre class="ascii"> "The site doesn't resolve"
+   │
+   ├─ 1. getent hosts / Resolve-DnsName    → does the app's view differ from dig? ⇒ hosts file, nsswitch, search domains
+   ├─ 2. dig @8.8.8.8 and dig @1.1.1.1     → public resolvers disagree with yours? ⇒ your resolver / split horizon / cache
+   ├─ 3. dig NS name  +  dig @parent-TLD   → registrar NS == zone NS?  ⇒ delegation not updated / lame server
+   ├─ 4. dig @each-authoritative name      → all authoritative servers agree?  ⇒ secondary out of sync (check SOA serials)
+   ├─ 5. status SERVFAIL? try dig +cd      → works with +cd ⇒ DNSSEC broken (stale DS, expired RRSIG)
+   ├─ 6. status NXDOMAIN, recently created → negative caching ⇒ wait SOA minimum, or flush resolver
+   └─ 7. answer correct but app still old  → client / runtime / connection pool caching ⇒ restart or fix TTL handling</pre>
+</div>
+<p class="related">In your repo: <code>quick-reference/dns_notes.md</code> §7 · <code>edge_cases/networking_edge_cases.md</code> (DNS cases)</p>
+</section>
+
+<section id="gotchas" data-group="Operations">
+<h2><span class="n">16</span>DevOps gotchas</h2>
+<div class="prose">
+<ol>
+<li><b>Missing trailing dot</b> in zone files turns <code>mail.example.com</code> into <code>mail.example.com.example.com.</code></li>
+<li><b>CNAME at the apex</b> or a CNAME alongside other records (MX/TXT at the same name). Use alias/flattening.</li>
+<li><b>MX or NS pointing to a CNAME</b> is forbidden (RFC 2181) and breaks some mail servers.</li>
+<li><b>TTL lowered too late</b> before a migration. Lower one old-TTL ahead.</li>
+<li><b>Negative caching</b> after querying a name before it existed (often from your own deploy scripts' health checks).</li>
+<li><b>Private DNS zone not linked</b> to the VNet (or the hub VNet whose DNS the spokes use). Private endpoints then resolve to the public IP.</li>
+<li><b>Custom DNS servers on a VNet</b> that do not forward to <code>168.63.129.16</code> break private zones and Azure name resolution.</li>
+<li><b>Registrar still points at old NS</b> after you created the zone at the new provider.</li>
+<li><b>DS record left behind</b> when moving a DNSSEC domain, so the whole domain SERVFAILs.</li>
+<li><b>UDP-only firewall rules</b>: large answers (DNSSEC, many TXT records) need TCP 53.</li>
+<li><b>ndots:5</b> in Kubernetes multiplies external lookups; Alpine/musl historically handled <code>search</code> and TCP fallback differently from glibc.</li>
+<li><b>JVM / runtime caching</b> keeps the old IP after failover. Set <code>networkaddress.cache.ttl=30</code>.</li>
+<li><b>Connection pools</b> resolve once at startup. DNS failover does nothing until connections recycle.</li>
+<li><b>Dangling CNAMEs</b> to deleted cloud resources, which enable subdomain takeover.</li>
+<li><b>Multiple SPF records</b> or more than 10 lookups means SPF permerror and mail goes to spam.</li>
+<li><b>Wildcards</b> mask typos (every misspelt host resolves) and do not cover names that exist.</li>
+<li><b>Split-horizon drift</b>: internal and external zones diverge when only one gets updated.</li>
+<li><b>Health checks hitting the resolver</b> every second from thousands of pods. Cache or use NodeLocal DNSCache.</li>
+<li><b>Using <code>.local</code></b> for internal domains clashes with mDNS. Use a subdomain of a domain you own (<code>corp.example.com</code>) or the reserved <code>.internal</code> TLD that ICANN approved for private use in 2024.</li>
+<li><b>Changing NS records at the registrar</b> has a 1 to 2 day effect window because of the parent zone's NS TTL. Keep the old provider serving the same data meanwhile.</li>
+</ol>
+</div>
+</section>
+
+<section id="faq" data-group="Operations" class="faq">
+<h2><span class="n">17</span>Production scenario FAQ</h2>
+<details><summary>We moved the app to a new IP an hour ago. Some users still hit the old server. Why, and what now?</summary>
+<p>Their resolvers or clients cached the record with the TTL that was in effect before the change. Check what it was: <code>dig @&lt;authoritative&gt; app.example.com</code> shows the new TTL, but caches hold the old one. Keep the old server running (or proxy it to the new one) until one old-TTL has passed. Next time, lower the TTL a full old-TTL before cutover. Also check for clients with their own caches (JVM, mobile apps, hardcoded IPs in config).</p></details>
+<details><summary>Private endpoint is set up but the app still connects to the storage account's public IP.</summary>
+<p>Run <code>nslookup mystore.blob.core.windows.net</code> from the app's VM or pod. If it returns a public IP: the <code>privatelink.blob.core.windows.net</code> zone is not linked to the VNet doing the resolving, the private endpoint's DNS zone group was never created (so there is no A record), or the VNet uses custom DNS servers that do not forward to <code>168.63.129.16</code> or to a DNS Private Resolver. In hub-and-spoke, link the zone to the VNet where your DNS resolver lives. On-prem clients need a conditional forwarder for <code>blob.core.windows.net</code> (the public zone, not privatelink) pointing at the Private Resolver inbound endpoint.</p></details>
+<details><summary>Every validating resolver returns SERVFAIL for our domain, but dig @our-nameserver works.</summary>
+<p>Classic DNSSEC breakage. Confirm with <code>dig +cd example.com</code> (works) vs <code>dig example.com</code> (SERVFAIL), then check <code>dig example.com DS @a.gtld-servers.net</code> against <code>dig example.com DNSKEY</code>. Usual causes: DS at the registrar refers to a key the new provider does not have; signatures expired because signing stopped; KSK rolled without updating DS. Fastest recovery: fix or remove the DS at the registrar, then wait for its TTL. DNSViz shows exactly which link is broken.</p></details>
+<details><summary>Pods take 5 seconds to resolve external names intermittently.</summary>
+<p>Likely the conntrack race with parallel A/AAAA over UDP, or packet loss to CoreDNS, combined with ndots:5 multiplying queries. Check CoreDNS logs and metrics (<code>coredns_dns_requests_total</code>, errors), add NodeLocal DNSCache, set <code>ndots: "2"</code> in <code>dnsConfig</code> for workloads that mostly call external hosts, and use FQDNs with trailing dots in config.</p></details>
+<details><summary>We created a new subdomain but some users get NXDOMAIN for the next hour.</summary>
+<p>Negative caching. Something queried the name before the record existed, and resolvers cached NXDOMAIN for min(SOA TTL, SOA minimum). Check the SOA: <code>dig example.com SOA</code>. In future, create records before anything (deploy pipelines, monitors) queries them, and keep the SOA minimum modest (300 to 900 seconds).</p></details>
+<details><summary>Mail from our new SaaS tool lands in spam.</summary>
+<p>Check alignment: <code>dig TXT example.com</code> (one SPF record, includes the SaaS, under 10 lookups), <code>dig TXT selector._domainkey.example.com</code> (the SaaS's DKIM key published), <code>dig TXT _dmarc.example.com</code> (policy exists). Send a test to a mail-tester service and read the Authentication-Results header for spf=, dkim= and dmarc= results.</p></details>
+<details><summary>Should we use our registrar's DNS, Route 53, Azure DNS or Cloudflare?</summary>
+<p>Host DNS where your automation lives (Terraform provider, ExternalDNS support, private zones), with anycast, an SLA and API access. Many teams use the cloud provider for zones tied to their infrastructure and keep the registrar for registration only, with registry lock on critical domains. For maximum resilience, some run two providers serving identical zones (multi-provider DNS), which needs careful sync and no provider-specific alias features.</p></details>
+<details><summary>Our on-prem servers can't resolve Azure private zones, and Azure VMs can't resolve corp.local.</summary>
+<p>Deploy Azure DNS Private Resolver in the hub. On-prem DNS servers get conditional forwarders for the Azure zones pointing at the <b>inbound endpoint</b> IP. Create a forwarding ruleset on the <b>outbound endpoint</b> with a rule <code>corp.local.</code> → your domain controllers, and link it to the VNets. Ensure TCP/UDP 53 is open across the VPN/ExpressRoute in both directions.</p></details>
+<details><summary>How do we safely delete a cloud resource that has a custom domain?</summary>
+<p>Delete or change the DNS record first, wait one TTL, then deprovision the resource. Scan zones for CNAMEs pointing at deleted resources (<code>*.azurewebsites.net</code>, <code>*.cloudapp.azure.com</code>, <code>*.s3-website</code>, <code>*.herokuapp.com</code>) as part of regular hygiene; tools such as dnsReaper or Azure Defender for DNS flag dangling records.</p></details>
+<details><summary>RDS / Azure SQL failover completed in 60 seconds, but the app was down for 15 minutes.</summary>
+<p>DNS updated quickly; the application didn't re-resolve. Common causes: connection pool holding dead connections, JVM DNS cache, or a TTL override in a local caching layer. Configure pool validation and max lifetime, set runtime DNS TTL to 30 to 60 seconds, and add retry-with-reconnect logic. Test failover in staging and measure end-to-end recovery, not just the database event.</p></details>
+</section>
+
+<section id="projects" data-group="Practice">
+<h2><span class="n">18</span>Mini projects</h2>
+<div class="prose">
+<p>Twelve hands-on builds, ordered so each one reuses the last. Projects 1 to 11 run on your laptop with Docker (WSL2 works) and cost nothing. Project 12 uses Azure and incurs small charges. Tick steps as you go; a project counts as done when every step is ticked.</p>
+<p><b>Setup once:</b> install <code>dig</code> (<code>sudo apt install dnsutils bind9-dnsutils</code> on Ubuntu/WSL, <code>brew install bind</code> on macOS) and Docker. All lab containers share one network:</p>
+<pre>docker network create --subnet 172.30.0.0/24 dnslab
+mkdir -p ~/dnslab && cd ~/dnslab
+<span class="cmt"># Docker Desktop (Windows/macOS) cannot reach 172.30.0.x from the host. Run lab queries inside the network:</span>
+alias labdig='docker run --rm -i --network dnslab -v "$PWD":/w -w /w alpine/bind-tools:latest'
+labdig dig @172.30.0.53 example.com   <span class="cmt"># dig, delv and host are all in that image</span></pre>
+<p>On native Linux (including WSL2 with Docker Engine installed inside it) you can query <code>172.30.0.x</code> directly; elsewhere prefix those commands with <code>labdig</code>.</p>
+</div>
+
+<details class="proj" data-pid="p1"><summary><span class="pn">P1</span><span class="pt">Resolve a name by hand, the way a resolver does</span><span class="pd">20 min</span><span class="pm"><span class="lvl b">Beginner</span> · referrals, glue, AA flag · needs only dig</span></summary>
+<div class="proj-body"><div class="prose">
+<p><b>Goal:</b> walk root → TLD → authoritative with iterative queries and see the AA flag appear only at the end.</p></div>
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Ask a root server for your name without recursion. Note the empty ANSWER, the NS records in AUTHORITY and the glue in ADDITIONAL.<pre>dig +norecurse @a.root-servers.net www.wikipedia.org A</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Pick one <code>.org</code> server from the AUTHORITY section and ask it the same question. You get another referral, to Wikipedia's name servers.<pre>dig +norecurse @a0.org.afilias-nst.info www.wikipedia.org A   <span class="cmt"># use a name from your output</span></pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Ask one of Wikipedia's servers. Look for <code>flags: qr aa</code> (authoritative) and note any CNAME in the answer.<pre>dig +norecurse @ns0.wikimedia.org www.wikipedia.org A</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Compare with the automatic version and with a recursive resolver's answer (watch the TTL count down if you repeat it).<pre>dig +trace www.wikipedia.org
+dig @1.1.1.1 www.wikipedia.org</pre></div></li>
+</ol>
+<div class="prose"><p><b>Stretch:</b> repeat for an IPv6 reverse name: <code>dig +trace -x 2001:4860:4860::8888</code> and explain the nibble-reversed <code>ip6.arpa</code> name.</p></div></div></details>
+
+<details class="proj" data-pid="p2"><summary><span class="pn">P2</span><span class="pt">Write a DNS client in 60 lines of Python</span><span class="pd">45 min</span><span class="pm"><span class="lvl m">Intermediate</span> · wire format, header, compression pointers · Python 3, no libraries</span></summary>
+<div class="proj-body"><div class="prose"><p><b>Goal:</b> build the query bytes yourself, send them over UDP, parse the reply. After this, DNS packets stop being magic.</p></div>
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Save as <code>tinydig.py</code>:
+<pre><button class="copy" type="button">Copy</button>import random, socket, struct, sys
+
+TYPES = {"A": 1, "NS": 2, "CNAME": 5, "SOA": 6, "MX": 15, "TXT": 16, "AAAA": 28}
+NAMES = {v: k for k, v in TYPES.items()}
+
+def build_query(name, qtype):
+    tid = random.randint(0, 0xFFFF)
+    header = struct.pack(">HHHHHH", tid, 0x0100, 1, 0, 0, 0)   # flags 0x0100 = RD
+    qname = b"".join(bytes([len(l)]) + l.encode() for l in name.rstrip(".").split(".")) + b"\x00"
+    return tid, header + qname + struct.pack(">HH", qtype, 1)    # class IN
+
+def read_name(msg, off):
+    labels, end = [], None
+    for _ in range(128):                       # guard against pointer loops
+        length = msg[off]
+        if length & 0xC0 == 0xC0:              # compression pointer: 2 bytes, top bits 11
+            if end is None:
+                end = off + 2
+            off = struct.unpack(">H", msg[off:off + 2])[0] & 0x3FFF
+            continue
+        if length == 0:
+            off += 1
+            break
+        labels.append(msg[off + 1:off + 1 + length].decode())
+        off += 1 + length
+    return ".".join(labels) + ".", (end if end is not None else off)
+
+def parse(msg):
+    tid, flags, qd, an, ns, ar = struct.unpack(">HHHHHH", msg[:12])
+    off = 12
+    for _ in range(qd):
+        _, off = read_name(msg, off)
+        off += 4
+    answers = []
+    for _ in range(an):
+        name, off = read_name(msg, off)
+        rtype, _cls, ttl, rdlen = struct.unpack(">HHIH", msg[off:off + 10])
+        off += 10
+        rdata = msg[off:off + rdlen]
+        if rtype == 1:
+            value = socket.inet_ntoa(rdata)
+        elif rtype == 28:
+            value = socket.inet_ntop(socket.AF_INET6, rdata)
+        elif rtype in (2, 5):
+            value = read_name(msg, off)[0]
+        elif rtype == 15:
+            value = f"{struct.unpack('>H', rdata[:2])[0]} {read_name(msg, off + 2)[0]}"
+        else:
+            value = rdata.hex()
+        answers.append((name, ttl, NAMES.get(rtype, rtype), value))
+        off += rdlen
+    return tid, flags, answers
+
+if __name__ == "__main__":
+    name = sys.argv[1]
+    qtype = sys.argv[2].upper() if len(sys.argv) > 2 else "A"
+    server = sys.argv[3] if len(sys.argv) > 3 else "1.1.1.1"
+    tid, query = build_query(name, TYPES[qtype])
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(3)
+    sock.sendto(query, (server, 53))
+    reply, _ = sock.recvfrom(4096)
+    rtid, flags, answers = parse(reply)
+    assert rtid == tid, "transaction ID mismatch"
+    print(f"flags=0x{flags:04x} rcode={flags & 0xF} tc={(flags >> 9) & 1} aa={(flags >> 10) & 1}")
+    for a in answers:
+        print("{:<35} {:>6}  IN  {:<6} {}".format(*a))</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Run it and compare with dig. Decode the flags word with the header flags decoder in chapter 8.<pre>python3 tinydig.py www.github.com A
+python3 tinydig.py gmail.com MX 8.8.8.8
+dig www.github.com</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Capture your own packet and find the bytes you built: <code>sudo tcpdump -ni any -X udp port 53</code> while running the script.</div></li>
+<li><input type="checkbox" aria-label="step done"><div>Query a name that does not exist and check that <code>rcode=3</code> (NXDOMAIN). Then clear the RD bit (<code>0x0000</code>) and query <code>198.41.0.4</code> (a.root-servers.net): you get zero answers because the reply is a referral.</div></li>
+</ol>
+<div class="prose"><p><b>Stretch:</b> parse the AUTHORITY and ADDITIONAL sections and follow referrals yourself, turning this into a mini iterative resolver.</p></div></div></details>
+
+<details class="proj" data-pid="p3"><summary><span class="pn">P3</span><span class="pt">Run your own caching resolver and watch TTLs drain</span><span class="pd">30 min</span><span class="pm"><span class="lvl b">Beginner</span> · recursion vs forwarding, cache behaviour · Docker, CoreDNS</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Create <code>~/dnslab/resolver/Corefile</code>:<pre>.:53 {
+    forward . 1.1.1.1 9.9.9.9
+    cache 3600
+    log
+    errors
+}</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Start it on host port 1053:<pre>docker run -d --name resolver --network dnslab --ip 172.30.0.53 -p 1053:53/udp \
+  -v ~/dnslab/resolver:/etc/coredns coredns/coredns:1.11.3 -conf /etc/coredns/Corefile</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Query twice a few seconds apart. The first answer has the full TTL; the second shows it counting down, served from cache. Compare query times (<code>;; Query time:</code>).<pre>dig @127.0.0.1 -p 1053 www.microsoft.com
+sleep 5; dig @127.0.0.1 -p 1053 www.microsoft.com</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Read the log to see each query and its response code: <code>docker logs resolver</code>. Query a missing name and check how long NXDOMAIN is cached (TTL on the SOA in AUTHORITY).</div></li>
+</ol>
+<div class="prose"><p><b>Stretch:</b> point your WSL or a test VM's <code>/etc/resolv.conf</code> at <code>172.30.0.53</code>, or add <code>prefetch</code> to the cache block and observe popular names never expiring.</p></div></div></details>
+
+<details class="proj" data-pid="p4"><summary><span class="pn">P4</span><span class="pt">Host an authoritative zone: lab.test</span><span class="pd">45 min</span><span class="pm"><span class="lvl b">Beginner</span> · zone files, SOA, AA flag, NXDOMAIN vs NODATA, wildcards · CoreDNS</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Create <code>~/dnslab/auth/db.lab.test</code> (the zone playground in chapter 6 uses the same records plus a delegated <code>k8s</code> subdomain, so you can compare answers):<pre><button class="copy" type="button">Copy</button>$ORIGIN lab.test.
+$TTL 300
+@       IN SOA ns1.lab.test. hostmaster.lab.test. (
+            2026111501 3600 600 1209600 300 )
+        IN NS    ns1.lab.test.
+ns1     IN A     172.30.0.10
+@       IN A     10.10.0.10
+www     IN CNAME lab.test.
+api     IN A     10.10.0.21
+api     IN A     10.10.0.22
+@       IN MX    10 mail.lab.test.
+mail    IN A     10.10.0.30
+@       IN TXT   "v=spf1 mx -all"
+_sip._tcp IN SRV 10 60 5060 sip.lab.test.
+sip     IN A     10.10.0.40
+*.dev   IN A     10.10.0.99</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Create <code>~/dnslab/auth/Corefile</code> and start the server:<pre>lab.test:53 {
+    file /etc/coredns/db.lab.test
+    log
+    errors
+}</pre><pre>docker run -d --name auth --network dnslab --ip 172.30.0.10 -p 2053:53/udp \
+  -v ~/dnslab/auth:/etc/coredns coredns/coredns:1.11.3 -conf /etc/coredns/Corefile</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Query it. Confirm <code>aa</code> in the flags and no <code>ra</code> (it does not recurse).<pre>dig @127.0.0.1 -p 2053 www.lab.test
+dig @127.0.0.1 -p 2053 api.lab.test        <span class="cmt"># two A records, order rotates</span>
+dig @127.0.0.1 -p 2053 lab.test MX +short
+dig @127.0.0.1 -p 2053 _sip._tcp.lab.test SRV</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Tell NXDOMAIN from NODATA, and test the wildcard:<pre>dig @127.0.0.1 -p 2053 nope.lab.test A        <span class="cmt"># status: NXDOMAIN</span>
+dig @127.0.0.1 -p 2053 api.lab.test AAAA      <span class="cmt"># status: NOERROR, ANSWER: 0 (NODATA)</span>
+dig @127.0.0.1 -p 2053 feature-42.dev.lab.test <span class="cmt"># synthesised from *.dev</span>
+dig @127.0.0.1 -p 2053 example.com            <span class="cmt"># REFUSED: not my zone, and no recursion</span></pre></div></li>
+</ol>
+<div class="prose"><p><b>Stretch:</b> introduce the classic bug: change the MX to <code>mail.lab.test</code> without the trailing dot, bump the serial, and see what CoreDNS serves.</p></div></div></details>
+
+<details class="proj" data-pid="p5"><summary><span class="pn">P5</span><span class="pt">Zero-downtime cutover drill</span><span class="pd">30 min</span><span class="pm"><span class="lvl m">Intermediate</span> · TTL strategy, stale caches, serial bumps · needs P3 + P4</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Make the resolver forward <code>lab.test</code> to your authoritative server. Add this block to the top of <code>~/dnslab/resolver/Corefile</code>, then <code>docker restart resolver</code>:<pre>lab.test:53 {
+    forward . 172.30.0.10
+    cache 3600
+    log
+}</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Set <code>api</code>'s TTL to 600 (<code>api 600 IN A 10.10.0.21</code>, remove the second api line), bump the serial, wait for the <code>file</code> plugin to reload (about a minute, check <code>docker logs auth</code>), then warm the cache: <code>dig @127.0.0.1 -p 1053 api.lab.test</code>.</div></li>
+<li><input type="checkbox" aria-label="step done"><div>"Migrate" now: change the IP to <code>10.10.0.50</code>, bump the serial. Query the authoritative (new IP) and the resolver (old IP, TTL still counting down). This is "propagation".<pre>dig @127.0.0.1 -p 2053 api.lab.test +short   <span class="cmt"># 10.10.0.50</span>
+dig @127.0.0.1 -p 1053 api.lab.test          <span class="cmt"># still 10.10.0.21, TTL &lt; 600</span></pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Do it properly: set TTL to 30, wait out the remaining old TTL, then change the IP. Verify the resolver picks up the change within 30 seconds. Use the cutover planner in chapter 7 to write the timings down as a runbook.</div></li>
+</ol></div></details>
+
+<details class="proj" data-pid="p6"><summary><span class="pn">P6</span><span class="pt">Primary and secondary with BIND: NOTIFY, IXFR and TSIG</span><span class="pd">60 min</span><span class="pm"><span class="lvl m">Intermediate</span> · zone transfers, serials, transfer security · Docker Compose, BIND 9.18</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Generate a TSIG key and keep the output:<pre>docker run --rm internetsystemsconsortium/bind9:9.18 tsig-keygen -a hmac-sha256 xfer-key</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Create <code>~/dnslab/bind/primary/named.conf</code> (paste your key block) and copy <code>db.lab.test</code> from P4 next to it, changing <code>ns1</code>'s address to <code>172.30.0.20</code> and adding <code>@ IN NS ns2.lab.test.</code> plus <code>ns2 IN A 172.30.0.21</code>:<pre><button class="copy" type="button">Copy</button>key "xfer-key" { algorithm hmac-sha256; secret "PASTE-SECRET=="; };
+options {
+    directory "/var/cache/bind";
+    recursion no;
+    allow-transfer { none; };
+    listen-on { any; };
+};
+zone "lab.test" {
+    type primary;
+    file "/etc/bind/db.lab.test";
+    notify yes;
+    also-notify { 172.30.0.21; };
+    allow-transfer { key "xfer-key"; };
+};</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Create <code>~/dnslab/bind/secondary/named.conf</code>:<pre><button class="copy" type="button">Copy</button>key "xfer-key" { algorithm hmac-sha256; secret "PASTE-SECRET=="; };
+server 172.30.0.20 { keys { xfer-key; }; };
+options {
+    directory "/var/cache/bind";
+    recursion no;
+    listen-on { any; };
+};
+zone "lab.test" {
+    type secondary;
+    primaries { 172.30.0.20; };
+    file "/var/cache/bind/db.lab.test";
+};</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Create <code>~/dnslab/bind/compose.yaml</code> and start both:<pre><button class="copy" type="button">Copy</button>services:
+  primary:
+    image: internetsystemsconsortium/bind9:9.18
+    volumes: ["./primary:/etc/bind"]
+    networks: { dnslab: { ipv4_address: 172.30.0.20 } }
+  secondary:
+    image: internetsystemsconsortium/bind9:9.18
+    volumes: ["./secondary/named.conf:/etc/bind/named.conf"]
+    networks: { dnslab: { ipv4_address: 172.30.0.21 } }
+networks:
+  dnslab: { external: true }</pre><pre>cd ~/dnslab/bind && docker compose up -d && docker compose logs -f secondary   <span class="cmt"># look for "transfer of 'lab.test/IN' ... completed"</span></pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Change a record on the primary, bump the serial, reload, and watch NOTIFY trigger an IXFR on the secondary. Compare serials on both.<pre>docker compose restart primary          <span class="cmt"># reloads the zone and sends NOTIFY</span>
+labdig dig @172.30.0.20 lab.test SOA +short
+labdig dig @172.30.0.21 lab.test SOA +short</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Prove transfers are protected: an AXFR without the key is refused; with the key it works.<pre>labdig dig @172.30.0.20 lab.test AXFR             <span class="cmt"># "Transfer failed."</span>
+labdig dig @172.30.0.20 lab.test AXFR -y hmac-sha256:xfer-key:PASTE-SECRET==</pre></div></li>
+</ol>
+<div class="prose"><p><b>Stretch:</b> forget to bump the serial after an edit and observe that the secondary never updates. If the secondary logs permission errors writing <code>/var/cache/bind</code>, the image's <code>bind</code> user needs write access to that path.</p></div></div></details>
+
+<details class="proj" data-pid="p7"><summary><span class="pn">P7</span><span class="pt">Sign a zone with DNSSEC, then break it on purpose</span><span class="pd">60 min</span><span class="pm"><span class="lvl a">Advanced</span> · DNSKEY, RRSIG, DS, bogus vs insecure · needs P6</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>In the primary's <code>named.conf</code> zone block add automatic signing, then restart the primary:<pre>    dnssec-policy default;      <span class="cmt"># ECDSA P-256 CSK, automatic re-signing</span>
+    inline-signing yes;</pre>
+<p>Inline signing writes <code>db.lab.test.signed</code> and journal files next to the zone file, so the container's <code>bind</code> user needs write access to the mounted folder. For a throwaway lab: <code>chmod 777 ~/dnslab/bind/primary</code>, then <code>docker compose restart primary</code> and check <code>docker compose logs primary</code> for signing messages.</p></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Inspect the signed zone: DNSKEY (flag 257), RRSIG on every RRset, NSEC chain.<pre>labdig dig @172.30.0.20 lab.test DNSKEY +multiline
+labdig dig @172.30.0.20 www.lab.test +dnssec
+labdig dig @172.30.0.20 nope.lab.test +dnssec      <span class="cmt"># NSEC records prove the name does not exist</span></pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Produce the DS your registrar would need, from the KSK/CSK:<pre>labdig dig @172.30.0.20 lab.test DNSKEY +noall +answer &gt; dnskey.txt
+docker run --rm -v "$PWD":/w -w /w internetsystemsconsortium/bind9:9.18 dnssec-dsfromkey -f dnskey.txt lab.test</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Validate with <code>delv</code> using your key as a local trust anchor. Create <code>anchor.conf</code> with the 257 key's fields (check <code>man delv</code> for your version's options):<pre>trust-anchors { lab.test. static-key 257 3 13 "PASTE-BASE64-KEY"; };</pre><pre>labdig delv @172.30.0.20 -a anchor.conf +root=lab.test www.lab.test   <span class="cmt"># "; fully validated"</span></pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Break it: put a wrong key (change one character) in <code>anchor.conf</code> and run delv again. You get a validation failure. That is what every user of a validating resolver sees as SERVFAIL when your DS and keys disagree.</div></li>
+</ol>
+<div class="prose"><p><b>Stretch:</b> paste a real signed domain (e.g. <code>ietf.org</code>) into dnsviz.net and map each arrow back to a record you saw here.</p></div></div></details>
+
+<details class="proj" data-pid="p8"><summary><span class="pn">P8</span><span class="pt">Split-horizon DNS with BIND views</span><span class="pd">45 min</span><span class="pm"><span class="lvl m">Intermediate</span> · views, match-clients, internal vs external answers · BIND</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Reuse the P6 primary. Make two zone files: <code>db.lab.test.internal</code> where <code>app</code> is <code>10.0.4.20</code>, and <code>db.lab.test.external</code> where <code>app</code> is <code>203.0.113.50</code>.</div></li>
+<li><input type="checkbox" aria-label="step done"><div>Replace the primary's zone block with views. Once you use views, every zone must live inside one.<pre><button class="copy" type="button">Copy</button>view "internal" {
+    match-clients { !172.30.0.1; 172.30.0.0/24; };   <span class="cmt"># .1 is the Docker gateway: host traffic arrives from it</span>
+    zone "lab.test" { type primary; file "/etc/bind/db.lab.test.internal"; };
+};
+view "external" {
+    match-clients { any; };
+    zone "lab.test" { type primary; file "/etc/bind/db.lab.test.external"; };
+};</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Publish port 53 of the primary to the host (e.g. <code>"3053:53/udp"</code> in compose), restart, then query from inside and outside the lab network:<pre>labdig dig @172.30.0.20 app.lab.test +short   <span class="cmt"># 10.0.4.20</span>
+dig @127.0.0.1 -p 3053 app.lab.test +short                                                       <span class="cmt"># 203.0.113.50</span></pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Write down how the same pattern maps to the cloud: Azure public zone + private zone with the same name; Route 53 public + private hosted zone. Note what happens when a record is added to only one side.</div></li>
+</ol></div></details>
+
+<details class="proj" data-pid="p9"><summary><span class="pn">P9</span><span class="pt">Debug Kubernetes DNS and fix the ndots tax</span><span class="pd">45 min</span><span class="pm"><span class="lvl m">Intermediate</span> · CoreDNS, search domains, headless services · kind or minikube</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Create a cluster and a debugging pod (image from the Kubernetes DNS debugging docs):<pre>kind create cluster --name dnslab
+kubectl run dnsutils --image=registry.k8s.io/e2e-test-images/jessie-dnsutils:1.3 --command -- sleep infinity
+kubectl exec dnsutils -- cat /etc/resolv.conf</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Turn on CoreDNS query logging: <code>kubectl -n kube-system edit configmap coredns</code>, add a line <code>log</code> inside the <code>.:53 {</code> block, save. Follow the logs in a second terminal:<pre>kubectl -n kube-system logs -f -l k8s-app=kube-dns</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Resolve an external name and count the NXDOMAIN queries for <code>api.github.com.default.svc.cluster.local</code> and friends. Then repeat with a trailing dot and see a single query.<pre>kubectl exec dnsutils -- nslookup api.github.com
+kubectl exec dnsutils -- nslookup api.github.com.</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Create a Deployment with 3 replicas, a normal Service and a headless Service (<code>clusterIP: None</code>). Compare: the normal Service returns one ClusterIP, the headless one returns every pod IP.<pre>kubectl create deployment web --image=nginx --replicas=3
+kubectl expose deployment web --port 80
+kubectl expose deployment web --port 80 --name web-headless --cluster-ip=None
+kubectl exec dnsutils -- dig +short web.default.svc.cluster.local
+kubectl exec dnsutils -- dig +short web-headless.default.svc.cluster.local</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Fix the ndots tax for a pod with <code>dnsConfig</code>, apply it, and confirm the search-domain queries disappear from the logs:<pre>spec:
+  dnsConfig:
+    options:
+      - name: ndots
+        value: "2"</pre></div></li>
+</ol>
+<div class="prose"><p><b>Stretch:</b> add a stub domain to the Corefile (<code>lab.test:53 { forward . &lt;your auth server IP&gt; }</code>) so pods resolve your P4 zone. On AKS you would put this in the <code>coredns-custom</code> ConfigMap. Clean up with <code>kind delete cluster --name dnslab</code>.</p></div></div></details>
+
+<details class="proj" data-pid="p10"><summary><span class="pn">P10</span><span class="pt">Build a DNS sinkhole (ad and malware blocker)</span><span class="pd">30 min</span><span class="pm"><span class="lvl b">Beginner</span> · protective DNS, response policy · CoreDNS hosts plugin</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Create <code>~/dnslab/sinkhole/blocklist.hosts</code> with a few test entries:<pre>0.0.0.0 ads.example.net
+0.0.0.0 tracker.example.org
+0.0.0.0 doubleclick.net</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Corefile: answer from the blocklist first, fall through to forwarding for everything else.<pre>.:53 {
+    hosts /etc/coredns/blocklist.hosts {
+        fallthrough
+    }
+    forward . 1.1.1.1
+    cache 300
+    log
+}</pre><pre>docker run -d --name sinkhole -p 4053:53/udp -v ~/dnslab/sinkhole:/etc/coredns \
+  coredns/coredns:1.11.3 -conf /etc/coredns/Corefile</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Verify blocked vs allowed names, then load a real list (for example the StevenBlack hosts list) and measure how many queries in <code>docker logs sinkhole</code> get sinkholed during normal browsing from a test device.<pre>dig @127.0.0.1 -p 4053 doubleclick.net +short   <span class="cmt"># 0.0.0.0</span>
+dig @127.0.0.1 -p 4053 github.com +short</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Think like an attacker: try <code>dig @1.1.1.1 doubleclick.net</code> from the same machine. Note why enterprises block outbound UDP/TCP 53 and 853 except from their resolvers, and how DoH complicates that.</div></li>
+</ol></div></details>
+
+<details class="proj" data-pid="p11"><summary><span class="pn">P11</span><span class="pt">Audit a domain's email authentication</span><span class="pd">30 min</span><span class="pm"><span class="lvl b">Beginner</span> · MX, SPF lookup limit, DKIM, DMARC, PTR · dig only</span></summary>
+<div class="proj-body">
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Inspect a well-run domain end to end:<pre>dig github.com MX +short
+dig github.com TXT +short | grep spf1
+dig _dmarc.github.com TXT +short
+dig google._domainkey.github.com TXT +short   <span class="cmt"># selector names vary; find them in a received email's DKIM-Signature s= tag</span></pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Count SPF lookups by hand: follow every <code>include:</code> recursively with <code>dig TXT</code> and count <code>include</code>, <code>a</code>, <code>mx</code>, <code>exists</code>, <code>redirect</code>. Is it at or under 10?</div></li>
+<li><input type="checkbox" aria-label="step done"><div>Check forward-confirmed reverse DNS of an MX host: resolve the MX name to an IP, <code>dig -x</code> that IP, then resolve the PTR name and confirm it returns the same IP.</div></li>
+<li><input type="checkbox" aria-label="step done"><div>Write the records you would publish for <code>lab.test</code> sending only via Microsoft 365: one SPF TXT, two DKIM CNAMEs (<code>selector1._domainkey</code>, <code>selector2._domainkey</code>), and a DMARC record starting at <code>p=none</code> with a <code>rua</code> address. Add them to your P4 zone and query them.</div></li>
+</ol></div></details>
+
+<details class="proj" data-pid="p12"><summary><span class="pn">P12</span><span class="pt">Azure private endpoint DNS, end to end</span><span class="pd">60 min</span><span class="pm"><span class="lvl a">Advanced</span> · privatelink zones, VNet links, the CNAME chain · Azure subscription, small cost</span></summary>
+<div class="proj-body">
+<div class="gotcha"><b>Cost and safety</b>This creates real resources (a VM, a storage account, a private endpoint). Use a sandbox subscription, and delete the resource group at the end.</div>
+<ol class="steps">
+<li><input type="checkbox" aria-label="step done"><div>Create the network and a storage account with public access disabled:<pre>RG=rg-dnslab; LOC=centralindia; SA=dnslab$RANDOM
+az group create -n $RG -l $LOC
+az network vnet create -g $RG -n vnet-lab --address-prefix 10.50.0.0/16 \
+  --subnet-name snet-vm --subnet-prefix 10.50.1.0/24
+az network vnet subnet create -g $RG --vnet-name vnet-lab -n snet-pe --address-prefixes 10.50.2.0/24
+az storage account create -g $RG -n $SA --sku Standard_LRS --public-network-access Disabled</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Create the private endpoint, but <b>no DNS zone yet</b>. From a small VM in <code>snet-vm</code> run <code>nslookup $SA.blob.core.windows.net</code>: you get the public IP via the privatelink CNAME, and access fails.<pre>SA_ID=$(az storage account show -g $RG -n $SA --query id -o tsv)
+az network private-endpoint create -g $RG -n pe-blob --vnet-name vnet-lab --subnet snet-pe \
+  --private-connection-resource-id $SA_ID --group-id blob --connection-name pe-blob-conn</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Add the private zone, link it to the VNet and attach a DNS zone group so the A record is created automatically:<pre>az network private-dns zone create -g $RG -n privatelink.blob.core.windows.net
+az network private-dns link vnet create -g $RG -z privatelink.blob.core.windows.net \
+  -n link-lab -v vnet-lab -e false
+az network private-endpoint dns-zone-group create -g $RG --endpoint-name pe-blob -n default \
+  --private-dns-zone privatelink.blob.core.windows.net --zone-name blob</pre></div></li>
+<li><input type="checkbox" aria-label="step done"><div>Repeat <code>nslookup</code> from the VM: it now returns <code>10.50.2.x</code>. Run it from your laptop: still public. Draw the CNAME chain for both cases.</div></li>
+<li><input type="checkbox" aria-label="step done"><div>Delete the VNet link and observe resolution fall back to public. Then clean up: <code>az group delete -n $RG --yes --no-wait</code>.</div></li>
+</ol>
+<div class="prose"><p><b>AWS equivalent:</b> create an interface VPC endpoint with private DNS enabled, or a private hosted zone associated with the VPC, and compare <code>dig</code> results from inside and outside the VPC.</p></div></div></details>
+</section>
+
+<section id="glossary" data-group="Practice">
+<h2><span class="n">19</span>Glossary</h2>
+<div class="prose"><p>Every term used in this guide, plus the ones you will meet in RFCs, vendor docs and interviews.</p></div>
+<input type="text" id="gloss-q" class="gloss-search" placeholder="Filter terms, e.g. glue, NSEC, ndots" aria-label="Filter glossary">
+<p id="gloss-count" style="font-size:.8rem;color:var(--muted);margin:0 0 8px"></p>
+<dl class="gloss" id="gloss"></dl>
+</section>
+
+<section id="next" data-group="Practice">
+<h2><span class="n">20</span>Where to go next</h2>
+<div class="prose">
+<ul>
+<li><b>In your notes repo:</b> <code>quick-reference/dns_notes.md</code> (Azure-focused quick reference), <code>networking/networking_handbook.md</code> §7, <code>edge_cases/networking_edge_cases.md</code> (DNS edge cases), <code>labs/networking_practice_lab.md</code>.</li>
+<li><b>Core RFCs:</b> 1034 and 1035 (the original design and protocol), 2181 (clarifications: RRsets, CNAME rules), 2308 (negative caching), 6891 (EDNS), 4033 to 4035 (DNSSEC), 7766 (TCP), 8484 (DoH), 8499/9499 (DNS terminology), 9460 (SVCB/HTTPS).</li>
+<li><b>Visual tools:</b> dnsviz.net (DNSSEC chains), dnschecker.org (multi-location lookups), mxtoolbox.com (mail records), Zonemaster (zone health checks), Julia Evans' "How DNS works" zine and her Mess With DNS playground (messwithdns.net).</li>
+<li><b>Interview angle:</b> be ready to walk through a lookup from the browser to the authoritative server, explain TTL-driven "propagation", the CNAME-at-apex rule, NXDOMAIN vs NODATA vs SERVFAIL, and the private endpoint DNS pattern.</li>
+</ul>
+</div>
+</section>
+</main>
+</div>
+
+<script>
+/* ===================== DATA ===================== */
+const QUIZ = {
+ namespace:[
+  {q:"You created the zone example.com in Azure DNS and added records, but the internet still gets old answers from your previous host. What is most likely missing?",
+   o:["The SOA serial was not increased","The registrar still lists the old provider's NS records","The TTL on the A record is too high","Azure DNS needs a VNet link"],a:1,
+   w:"The registry only knows the NS names your registrar sends it. Until those point at Azure's four name servers, resolvers keep asking the old provider."},
+  {q:"Which statement about eu.example.com is always true?",
+   o:["It is a separate zone","It is a subdomain of example.com","It needs its own SOA record","It must be hosted by the same provider as example.com"],a:1,
+   w:"It is always a subdomain (a node below example.com). It becomes a separate zone only if NS records in example.com delegate it."},
+  {q:"What does the trailing dot in www.example.com. mean?",
+   o:["The name is a wildcard","It marks the root, so the name is absolute (an FQDN)","It forces IPv6","It disables caching"],a:1,
+   w:"The final, empty label is the root. With it, no search domain or $ORIGIN gets appended."}
+ ],
+ players:[
+  {q:"Which component sends iterative queries to root, TLD and authoritative servers?",
+   o:["The stub resolver in your OS","The recursive resolver","The authoritative server","The registrar"],a:1,
+   w:"Stubs send one recursive query (RD=1). The recursive resolver does the walking with iterative queries."},
+  {q:"An authoritative-only server receives a query for a zone it does not host. The correct response is:",
+   o:["It recursively resolves the name","NXDOMAIN","REFUSED","A referral to the root"],a:2,
+   w:"Authoritative servers answer only for their zones. For anything else they return REFUSED (modern behaviour) rather than recursing."},
+  {q:"On a modern Ubuntu host /etc/resolv.conf says nameserver 127.0.0.53. How do you see the real upstream DNS servers?",
+   o:["cat /etc/hosts","resolvectl status","dig +trace","nslookup -debug"],a:1,
+   w:"127.0.0.53 is systemd-resolved's local stub. resolvectl status shows the per-link upstream servers and search domains."}
+ ],
+ resolution:[
+  {q:"A referral from a TLD server contains:",
+   o:["The final A record with AA set","An empty ANSWER, NS records in AUTHORITY, often glue in ADDITIONAL","Only an SOA record","A CNAME to the authoritative server"],a:1,
+   w:"Referrals say who to ask next. Glue A/AAAA records are included when the NS names are inside the delegated zone."},
+  {q:"Why does the second lookup for api.example.com usually take one network hop from the resolver instead of three?",
+   o:["The root server remembers you","The resolver cached the .com and example.com NS records","DNS uses TCP keepalive","The authoritative server pushes updates"],a:1,
+   w:"Resolvers cache referrals (NS records and glue) as well as answers, so later lookups skip straight to the zone's servers."},
+  {q:"QNAME minimisation means the resolver:",
+   o:["Compresses names in packets","Sends root and TLD servers only as much of the name as they need","Strips subdomains from answers","Uses shorter TTLs"],a:1,
+   w:"Instead of asking the root about www.shop.example.com, it asks about com., which leaks less data to each level."}
+ ],
+ records:[
+  {q:"You need example.com (the apex) to point at an Azure Front Door endpoint. What works?",
+   o:["A CNAME at @","An Azure DNS alias record set at @","An MX record","A PTR record"],a:1,
+   w:"CNAME at the apex is illegal because SOA/NS must exist there. Azure alias records (or Route 53 alias, Cloudflare flattening) solve it."},
+  {q:"Which record tells CAs which certificate authorities may issue certificates for your domain?",
+   o:["TLSA","CAA","DS","SSHFP"],a:1,
+   w:"CAA (RFC 8659). CAs must check it before issuing. TLSA is for DANE, DS for DNSSEC, SSHFP for SSH host keys."},
+  {q:"An SRV record _sip._tcp.example.com contains '10 60 5060 sip1.example.com.'. What is 60?",
+   o:["TTL","Priority","Weight","Port"],a:2,
+   w:"SRV RDATA is priority, weight, port, target. Lower priority wins; weight splits load among equal priorities."}
+ ],
+ zones:[
+  {q:"Inside $ORIGIN example.com., the record 'mail IN CNAME mail.provider.com' (no trailing dot) points to:",
+   o:["mail.provider.com.","mail.provider.com.example.com.","An error, it will not load","mail.example.com."],a:1,
+   w:"Names without a trailing dot are relative and get $ORIGIN appended. This is the most common zone file bug."},
+  {q:"The fifth SOA timer (often called 'minimum') controls:",
+   o:["Minimum TTL of all records","How long NXDOMAIN/NODATA answers are cached","How often secondaries refresh","DNSSEC signature lifetime"],a:1,
+   w:"Since RFC 2308 it is the negative caching TTL (capped by the SOA record's own TTL)."},
+  {q:"A zone has b.a.example.com but no records at a.example.com. A query for a.example.com A returns:",
+   o:["NXDOMAIN","NOERROR with no answer (NODATA)","SERVFAIL","The wildcard record"],a:1,
+   w:"a.example.com is an empty non-terminal: it exists in the tree because something lives below it."}
+ ],
+ caching:[
+  {q:"Your A record has TTL 86400. You plan to change the IP at 18:00. When should you lower the TTL to 60?",
+   o:["At 18:00","At 17:59","At least 24 hours before, i.e. by 18:00 the previous day","After the change"],a:2,
+   w:"Caches that fetched the record before you lowered the TTL hold it for up to the old TTL. Lower it one old-TTL ahead."},
+  {q:"A new hostname returns NXDOMAIN for some users for 15 minutes after you created it. Most likely cause?",
+   o:["DNSSEC failure","Negative caching from a query made before the record existed","A firewall blocking TCP 53","The registrar lock"],a:1,
+   w:"NXDOMAIN is cached for min(SOA TTL, SOA minimum). Something asked too early."},
+  {q:"Changing your domain's name servers at the registrar typically takes effect within:",
+   o:["The A record TTL","Seconds","The parent TLD's NS TTL, often 1 to 2 days","Exactly 72 hours, always"],a:2,
+   w:"Resolvers cache the delegation (NS records from the parent). For .com that TTL is 2 days."}
+ ],
+ wire:[
+  {q:"A response has the TC flag set. The client should:",
+   o:["Discard it as forged","Retry the query over TCP","Retry over DoH","Lower its EDNS buffer to 512 and stop"],a:1,
+   w:"TC means truncated: the answer did not fit in UDP. TCP 53 must be allowed for this to work."},
+  {q:"SERVFAIL from a validating resolver, but 'dig +cd' returns the data. This points to:",
+   o:["NXDOMAIN","A DNSSEC validation failure","Rate limiting","A missing PTR"],a:1,
+   w:"+cd (checking disabled) skips validation. If data appears with it but not without it, signatures or DS are broken."},
+  {q:"Which encrypted DNS protocol blends in with normal web traffic on port 443?",
+   o:["DoT","DoH","DNSSEC","TSIG"],a:1,
+   w:"DNS over HTTPS uses 443, which is why browsers can use it and why it can bypass corporate resolvers."}
+ ],
+ transfers:[
+  {q:"You edited the zone on the primary, but secondaries still serve old data hours later. First thing to check?",
+   o:["The A record TTL","Whether the SOA serial was increased","The registrar","EDNS buffer size"],a:1,
+   w:"Secondaries only transfer when the primary's serial is higher than theirs. No serial bump, no transfer."},
+  {q:"What does TSIG protect?",
+   o:["Answers to end users","Zone transfers and dynamic updates between known servers","Registrar accounts","Email"],a:1,
+   w:"TSIG is a shared-secret HMAC between servers. DNSSEC is what protects answers to the public."}
+ ],
+ dnssec:[
+  {q:"Where is a zone's DS record published?",
+   o:["In the zone itself","In the parent zone","In the root hints file","In the SOA"],a:1,
+   w:"The DS (hash of the child's KSK) lives in the parent, which is how trust chains from parent to child."},
+  {q:"You migrate a DNSSEC-signed domain to a new provider and leave the old DS at the registrar. Result?",
+   o:["Nothing changes","Validating resolvers return SERVFAIL for the domain","Only email breaks","Answers become unsigned but work"],a:1,
+   w:"The DS no longer matches any key in the new zone, so the chain is bogus and validators refuse the data."},
+  {q:"NSEC3 exists mainly to:",
+   o:["Speed up signing","Prove non-existence without making zone walking easy","Encrypt queries","Replace DS records"],a:1,
+   w:"Plain NSEC reveals the next existing name; NSEC3 uses hashed names to make enumerating the zone harder."}
+ ],
+ email:[
+  {q:"A domain publishes two TXT records that both start with v=spf1. What happens?",
+   o:["Receivers merge them","SPF returns permerror","The first one wins","The shorter one wins"],a:1,
+   w:"Exactly one SPF record is allowed. Two is a permanent error and receivers treat SPF as failed or ignored."},
+  {q:"Where does a DMARC policy for example.com live?",
+   o:["TXT at example.com","TXT at _dmarc.example.com","MX at example.com","TXT at default._domainkey.example.com"],a:1,
+   w:"DMARC is always at the _dmarc label of the From domain."}
+ ],
+ routing:[
+  {q:"DNS failover between two regions takes 10 minutes instead of 1. Most likely contributors?",
+   o:["Root server delays","High record TTL and client-side caching","Too many NS records","DNSSEC"],a:1,
+   w:"Failover time = health check detection + TTL + any caching in runtimes and connection pools."},
+  {q:"Split-horizon DNS means:",
+   o:["Two providers serve the same zone","The same name returns different answers for internal and external clients","Records are split across zones","Round-robin load balancing"],a:1,
+   w:"Internal clients get private IPs and external clients get public ones, via views or public plus private zones."}
+ ],
+ cloud:[
+  {q:"A pod with default settings resolves api.github.com. How many search-domain queries happen before the real one (A and AAAA each)?",
+   o:["0","1","3 names (6 queries)","5 names"],a:2,
+   w:"ndots:5 and three search domains (ns.svc.cluster.local, svc.cluster.local, cluster.local) produce three NXDOMAIN names, each for A and AAAA."},
+  {q:"An Azure VM resolves mystore.blob.core.windows.net to a public IP even though a private endpoint exists. Likely cause?",
+   o:["Storage firewall","The privatelink private DNS zone is not linked to the VM's VNet (or custom DNS bypasses Azure DNS)","TTL too high","Wrong SKU"],a:1,
+   w:"Without a linked privatelink zone, the CNAME chain ends at the public record."},
+  {q:"What address do containers on a user-defined Docker network use as their resolver?",
+   o:["8.8.8.8","127.0.0.53","127.0.0.11","The host's gateway"],a:2,
+   w:"Docker's embedded DNS server listens on 127.0.0.11 inside each container on user-defined networks."}
+ ],
+ security:[
+  {q:"shop.example.com CNAMEs to an Azure App Service that was deleted last month. The risk is:",
+   o:["Cache poisoning","Subdomain takeover","DNS amplification","Zone walking"],a:1,
+   w:"Anyone who creates an app with that name can serve content on shop.example.com. Remove DNS before deleting resources."},
+  {q:"Which control most directly reduces DNS-based data exfiltration from servers?",
+   o:["Higher TTLs","Forcing all DNS through monitored internal resolvers and blocking outbound 53/853 elsewhere","DNSSEC signing","More NS records"],a:1,
+   w:"Tunnelling hides data in query names; you can only inspect it if every query goes through resolvers you control."}
+ ]
+};
+
+const RECORDS = [
+ {t:"A",rfc:"RFC 1035",what:"Maps a name to an IPv4 address. Multiple A records at one name form an RRset (round robin).",
+  zone:"www   300  IN  A     203.0.113.10\nwww   300  IN  A     203.0.113.11",
+  dig:";; ANSWER SECTION:\nwww.example.com.   300  IN  A  203.0.113.10\nwww.example.com.   300  IN  A  203.0.113.11",
+  tips:["Order of multiple records is not guaranteed; do not rely on it.","Azure: az network dns record-set a add-record -g RG -z example.com -n www -a 203.0.113.10"]},
+ {t:"AAAA",rfc:"RFC 3596",what:"Maps a name to an IPv6 address. Clients often query A and AAAA together (Happy Eyeballs).",
+  zone:"www   300  IN  AAAA  2001:db8::10",dig:"www.example.com.   300  IN  AAAA  2001:db8::10",
+  tips:["Publishing AAAA for a host that does not actually answer on IPv6 causes slow connections for v6 users.","A NODATA answer for AAAA is normal when you have no IPv6."]},
+ {t:"CNAME",rfc:"RFC 1034",what:"Alias: this name is another name. The resolver restarts the lookup at the target.",
+  zone:"shop  300  IN  CNAME shop-prod.azurewebsites.net.",dig:"shop.example.com.            300 IN CNAME shop-prod.azurewebsites.net.\nshop-prod.azurewebsites.net.  30 IN CNAME waws-prod-pn1.cloudapp.net.\nwaws-prod-pn1.cloudapp.net.   60 IN A     20.40.202.5",
+  tips:["Cannot coexist with any other record at the same name (except DNSSEC records).","Not allowed at the zone apex.","MX, NS and SRV targets must not be CNAMEs.","Long chains add latency and failure points; dangling CNAMEs enable subdomain takeover."]},
+ {t:"MX",rfc:"RFC 1035, 7505",what:"Mail exchangers for the domain, with a preference (lower is tried first).",
+  zone:"@  3600  IN  MX  10 mx1.example.com.\n@  3600  IN  MX  20 mx2.example.com.",dig:"example.com.  3600 IN MX 10 mx1.example.com.\nexample.com.  3600 IN MX 20 mx2.example.com.",
+  tips:["Target must be a host name with A/AAAA, never an IP or CNAME.","Null MX '0 .' declares the domain accepts no mail.","No MX at all: senders fall back to the A record (implicit MX)."]},
+ {t:"TXT",rfc:"RFC 1035",what:"Free-form text. Used for SPF, DKIM, DMARC, domain ownership verification (Azure, Google, Microsoft 365, ACME DNS-01) and more.",
+  zone:'@  300  IN  TXT  "v=spf1 include:spf.protection.outlook.com -all"\n@  300  IN  TXT  "MS=ms12345678"',dig:'example.com. 300 IN TXT "v=spf1 include:spf.protection.outlook.com -all"',
+  tips:["Each string is at most 255 bytes; longer values are split into several quoted strings in one record.","Many TXT records at the apex make responses large (TCP fallback).","ACME DNS-01 uses _acme-challenge.<name> TXT for Let's Encrypt wildcard certs."]},
+ {t:"NS",rfc:"RFC 1035",what:"Name servers authoritative for a zone. At the apex they list your own servers; below the apex they delegate a child zone.",
+  zone:"@    172800 IN NS ns1-01.azure-dns.com.\ndev  3600   IN NS ns-512.awsdns-00.net.   ; delegation",dig:"example.com. 172800 IN NS ns1-01.azure-dns.com.\nexample.com. 172800 IN NS ns2-01.azure-dns.net.",
+  tips:["Parent and child NS sets should match; mismatches cause lame delegation.","Use at least two servers on different networks.","NS targets must not be CNAMEs."]},
+ {t:"SOA",rfc:"RFC 1035, 2308",what:"Start of authority: one per zone at the apex. Primary server, admin mailbox, serial and timers.",
+  zone:"@ IN SOA ns1.example.com. hostmaster.example.com. (\n     2026111501 3600 600 1209600 300 )",dig:"example.com. 3600 IN SOA ns1-01.azure-dns.com. azuredns-hostmaster.microsoft.com. 1 3600 300 2419200 300",
+  tips:["Returned in AUTHORITY with negative answers; its minimum field sets the negative cache TTL.","Managed DNS services set the serial for you."]},
+ {t:"PTR",rfc:"RFC 1035",what:"Reverse mapping: IP to name, under in-addr.arpa (IPv4, octets reversed) or ip6.arpa (IPv6, nibbles reversed).",
+  zone:"; zone 113.0.203.in-addr.arpa.\n10  IN  PTR  www.example.com.",dig:"$ dig -x 203.0.113.10 +short\nwww.example.com.",
+  tips:["Controlled by whoever owns the IP block (cloud provider, ISP), not by your forward zone.","Mail servers need PTR that matches forward DNS (FCrDNS)."]},
+ {t:"SRV",rfc:"RFC 2782",what:"Locates a service: _service._proto.name → priority, weight, port, target.",
+  zone:"_sip._tcp  IN SRV 10 60 5060 sip1.example.com.\n_sip._tcp  IN SRV 10 40 5060 sip2.example.com.",dig:"_sip._tcp.example.com. 300 IN SRV 10 60 5060 sip1.example.com.",
+  tips:["Used by Active Directory (_ldap._tcp.dc._msdcs), SIP, XMPP, Minecraft, Kubernetes named ports.","Browsers do not use SRV for HTTP; HTTPS/SVCB fills that gap."]},
+ {t:"CAA",rfc:"RFC 8659",what:"Which certificate authorities may issue for this name.",
+  zone:'@  IN  CAA  0 issue "letsencrypt.org"\n@  IN  CAA  0 issuewild ";"\n@  IN  CAA  0 iodef "mailto:security@example.com"',dig:'example.com. 300 IN CAA 0 issue "letsencrypt.org"',
+  tips:["CAs check the closest CAA up the tree; following a CNAME counts too.","Forgetting your cloud's CA (e.g. DigiCert for App Service managed certs) blocks renewals."]},
+ {t:"HTTPS / SVCB",rfc:"RFC 9460",what:"Service binding: tells clients a service supports HTTP/3, ECH and alternative endpoints in one lookup, and allows apex aliasing.",
+  zone:'@  300 IN HTTPS 1 . alpn="h3,h2" ipv4hint=203.0.113.10',dig:'example.com. 300 IN HTTPS 1 . alpn="h3,h2" ipv4hint=203.0.113.10',
+  tips:["Browsers already query it; Cloudflare publishes it automatically.","Priority 0 = AliasMode (point the apex at another name)."]},
+ {t:"DS / DNSKEY / RRSIG",rfc:"RFC 4034",what:"DNSSEC records: public keys, signatures, and the parent-side hash that links the chain of trust.",
+  zone:"; added by the signer, not written by hand\n@  IN DNSKEY 257 3 13 mdsswUyr3DPW...\n; in the parent (.com):\nexample.com. IN DS 2371 13 2 1F987CC6...",dig:"example.com. 3600 IN A 203.0.113.10\nexample.com. 3600 IN RRSIG A 13 2 3600 20261201000000 20261110000000 2371 example.com. kD8a...",
+  tips:["See chapter 10.","RRSIGs expire; signing must keep running."]},
+ {t:"TLSA / SSHFP",rfc:"RFC 6698, 4255",what:"DANE: pin TLS certificates (TLSA) or SSH host keys (SSHFP) in DNSSEC-signed DNS.",
+  zone:"_25._tcp.mx1  IN TLSA 3 1 1 0C72AC70...\nserver1       IN SSHFP 4 2 4F2E...",dig:"_25._tcp.mx1.example.com. IN TLSA 3 1 1 0C72AC70B745AC19...",
+  tips:["Only meaningful when the zone is DNSSEC-signed.","DANE for SMTP is used by several large mail providers."]},
+ {t:"DNAME",rfc:"RFC 6672",what:"Redirects a whole subtree: every name under old.example.com maps to the same name under new.example.com.",
+  zone:"old  IN  DNAME  new.example.com.",dig:"old.example.com.     IN DNAME new.example.com.\napp.old.example.com. IN CNAME app.new.example.com.   ; synthesised",
+  tips:["Rare in practice; useful for renames and reverse-zone tricks."]},
+ {t:"NAPTR",rfc:"RFC 3403",what:"Regex-based rewriting, used in telephony (ENUM) and SIP service discovery.",
+  zone:'@ IN NAPTR 100 10 "S" "SIP+D2U" "" _sip._udp.example.com.',dig:'example.com. IN NAPTR 100 10 "S" "SIP+D2U" "" _sip._udp.example.com.',
+  tips:["You will mostly meet it in VoIP/telecom work."]},
+ {t:"Wildcard *",rfc:"RFC 4592",what:"Not a type: a '*' owner label that answers for names that do not exist below it.",
+  zone:"*.preview  IN  CNAME  preview-ingress.example.com.",dig:"pr-481.preview.example.com. IN CNAME preview-ingress.example.com.",
+  tips:["Great for per-branch preview environments.","Never applies to names that exist (even with other types) or to empty non-terminals.","Wildcard TLS certs cover one level only: *.preview.example.com does not cover a.b.preview.example.com."]}
+];
+
+const GLOSS = [
+["A record","Maps a name to an IPv4 address."],["AAAA record","Maps a name to an IPv6 address."],
+["AA flag","Authoritative Answer: set when the reply comes from a server authoritative for the zone."],
+["AD flag","Authenticated Data: the resolver validated the answer with DNSSEC."],
+["Alias record","Provider-specific record (Route 53, Azure DNS) that resolves to a cloud resource and is allowed at the apex."],
+["ALIAS / ANAME","Vendor features that give CNAME-like behaviour at the apex by resolving server-side."],
+["Anycast","Announcing the same IP from many locations so routing reaches the nearest one."],
+["Apex","The zone's own name (@), where SOA and NS live. Also called naked or root domain."],
+["AXFR","Full zone transfer over TCP."],["Bailiwick","Whether a name server's name falls inside the zone it serves (in-bailiwick needs glue)."],
+["CAA","Lists certificate authorities allowed to issue for the domain."],
+["CD flag","Checking Disabled: asks the resolver not to validate DNSSEC (debugging)."],
+["CDS / CDNSKEY","Child-published records telling the parent what DS to use (automated DS updates)."],
+["Class","Record class, almost always IN; CH (Chaos) used for server identity queries."],
+["CNAME","Alias from one name to another canonical name."],["CNAME flattening","Cloudflare's server-side resolution of an apex CNAME into A/AAAA."],
+["Conditional forwarder","Resolver rule that sends queries for a specific domain to specific servers."],
+["CoreDNS","Plugin-based DNS server; the default cluster DNS in Kubernetes."],
+["CSK","Combined signing key: one DNSSEC key acting as both KSK and ZSK."],
+["Delegation","NS records in a parent zone handing authority for a child zone to other servers."],
+["DKIM","Email signing; public key published at selector._domainkey."],
+["DMARC","Email policy at _dmarc telling receivers what to do when SPF/DKIM fail and where to send reports."],
+["DNAME","Redirects an entire subtree of names to another domain."],
+["DNS Private Resolver","Azure managed service with inbound and outbound endpoints for hybrid DNS."],
+["DNSKEY","DNSSEC public key record (257 = KSK, 256 = ZSK)."],["DNSSEC","Signatures that let resolvers verify DNS data is authentic and unmodified."],
+["DoH","DNS over HTTPS (port 443)."],["DoQ","DNS over QUIC (UDP 853)."],["DoT","DNS over TLS (TCP 853)."],
+["DS","Delegation Signer: hash of the child's key, published in the parent."],
+["Dynamic update","RFC 2136 mechanism to add or remove records programmatically (nsupdate)."],
+["ECS","EDNS Client Subnet: passes part of the client's IP to authoritative servers for geo answers."],
+["EDE","Extended DNS Errors: EDNS option giving the reason behind an error code."],
+["EDNS(0)","Extension mechanism (OPT record) for larger UDP payloads, DNSSEC OK bit and options."],
+["Empty non-terminal","A name with no records that exists because names exist below it; returns NODATA."],
+["EPP","Extensible Provisioning Protocol, used between registrars and registries."],
+["ExternalDNS","Kubernetes controller that syncs Service/Ingress hostnames into a DNS provider."],
+["FCrDNS","Forward-confirmed reverse DNS: PTR name resolves back to the same IP."],
+["Forwarder","Resolver that sends queries to another resolver instead of resolving itself."],
+["FQDN","Fully qualified domain name, ending at the root (trailing dot)."],
+["GeoDNS","Answers chosen by the requester's location."],
+["Glue record","A/AAAA for in-bailiwick name servers, served by the parent so the child's servers can be reached."],
+["gTLD / ccTLD","Generic (.com, .dev) and country-code (.in, .uk) top-level domains."],
+["Headless Service","Kubernetes Service with clusterIP: None; DNS returns pod IPs directly."],
+["Hidden primary","Primary server not listed in NS records; only secondaries face the internet."],
+["HTTPS / SVCB","Service binding records advertising protocols, hints and apex aliasing (RFC 9460)."],
+["IDN / Punycode","Unicode domain names, encoded with an xn-- ASCII prefix."],
+["Iterative query","Query asking a server for what it knows (answer or referral), without recursion."],
+["IXFR","Incremental zone transfer (only changes since a serial)."],
+["KSK","Key-signing key: signs the DNSKEY RRset; its hash is the DS in the parent."],
+["Label","One dot-separated part of a name, up to 63 bytes."],
+["Lame delegation","A listed name server that does not answer authoritatively for the zone."],
+["LLMNR","Windows link-local multicast name resolution; not DNS, a common spoofing target."],
+["mDNS","Multicast DNS on UDP 5353 for .local names on a LAN."],
+["MX","Mail exchanger record with preference."],["Name server","Any server that answers DNS queries; usually means authoritative."],
+["ndots","Resolver option: names with fewer dots than this try search domains first (Kubernetes default 5)."],
+["Negative caching","Caching NXDOMAIN/NODATA for min(SOA TTL, SOA minimum)."],
+["NODATA","NOERROR with an empty answer: the name exists but not with that type."],
+["NodeLocal DNSCache","Kubernetes add-on running a caching resolver on every node."],
+["NOTIFY","Message from primary telling secondaries the zone changed."],
+["NS","Name server record: lists authoritative servers or delegates a child zone."],
+["NSEC / NSEC3","DNSSEC authenticated denial of existence (NSEC3 uses hashed names)."],
+["nsswitch.conf","Linux file setting lookup order for hosts (files, dns, mdns...)."],
+["NXDOMAIN","RCODE 3: the name does not exist."],
+["Open resolver","Recursive resolver that answers anyone on the internet; abused for amplification."],
+["OPT record","EDNS pseudo-record in the ADDITIONAL section."],
+["Primary / secondary","Editable source of a zone and its read-only copies (formerly master/slave)."],
+["Private DNS zone","Azure zone resolvable only from linked VNets."],
+["Private hosted zone","Route 53 zone resolvable only from associated VPCs."],
+["Privatelink zone","Azure private zone (e.g. privatelink.blob.core.windows.net) used by private endpoints."],
+["PTR","Pointer record for reverse DNS."],
+["QNAME minimisation","Resolver sends each server only the part of the name it needs."],
+["RA flag","Recursion Available: the server offers recursion."],
+["RCODE","Response code (NOERROR, FORMERR, SERVFAIL, NXDOMAIN, NOTIMP, REFUSED)."],
+["RD flag","Recursion Desired: client asks the server to resolve fully."],
+["RDAP","Structured, JSON successor to WHOIS."],["RDATA","Type-specific data of a record."],
+["Recursive resolver","Server that resolves names on behalf of clients and caches results."],
+["Referral","Response pointing to the servers for a lower zone (NS in AUTHORITY)."],
+["REFUSED","RCODE 5: policy refuses the query."],
+["Registrar / registry / registrant","Seller of names / operator of a TLD / holder of a name."],
+["Registry lock","Manual, out-of-band lock at the registry preventing changes to critical domains."],
+["Resolver endpoint","Route 53 Resolver inbound/outbound ENIs for hybrid DNS."],
+["resolv.conf","Unix file listing nameservers, search domains and options."],
+["Root hints","File listing root server names and addresses for resolvers to start from."],
+["Root servers","13 named server sets (a–m.root-servers.net) serving the root zone."],
+["RPZ","Response Policy Zone: resolver-side rewrite and blocking rules."],
+["RR / RRset","Resource record / all records with the same name, class and type."],
+["RRL","Response Rate Limiting on authoritative servers against amplification."],
+["RRSIG","DNSSEC signature over an RRset."],
+["Search domain","Suffix appended to short names by the stub resolver."],
+["Serial","SOA version number; must increase for secondaries to transfer."],
+["Serve-stale","Serving expired cache data when authoritative servers are unreachable."],
+["SERVFAIL","RCODE 2: the resolver could not produce an answer (often upstream or DNSSEC failure)."],
+["SOA","Start of authority record with primary, admin, serial and timers."],
+["SPF","TXT record listing hosts allowed to send mail for a domain (max 10 lookups)."],
+["Split-horizon","Different answers for internal and external clients."],
+["SRV","Service locator record (priority, weight, port, target)."],
+["Stub resolver","Minimal resolver in the OS that forwards queries to a recursive resolver."],
+["Subdomain takeover","Claiming a deleted cloud resource that a dangling CNAME still points at."],
+["TC flag","Truncated: retry over TCP."],
+["TLD","Top-level domain (com, org, in, arpa)."],
+["TLSA","DANE record pinning TLS certificates in DNSSEC-signed DNS."],
+["Transaction ID","16-bit ID matching replies to queries."],
+["TSIG","Shared-secret HMAC authentication for transfers and updates."],
+["TTL","Time to live: seconds a record may be cached."],
+["TXT","Text record used for SPF, DKIM, DMARC and verification tokens."],
+["View","BIND feature serving different zone data to different clients."],
+["WHOIS","Lookup of domain registration data."],
+["Wildcard","*-labelled record answering for non-existent names below it."],
+["Zone","Portion of the namespace served by one set of authoritative servers."],
+["Zone cut","Boundary between a parent zone and a delegated child."],
+["Zone file","Text representation of a zone in RFC 1035 master file format."],
+["Zone walking","Enumerating a zone's names by following NSEC records."],
+["ZSK","Zone-signing key: signs the zone's RRsets other than DNSKEY."],
+["0x20 encoding","Randomising letter case in queries so forged replies are easier to detect."]
+];
+
+const SIM = {
+ cold:{label:"Cold cache",steps:[
+  {f:"client",t:"client",title:"The app asks the operating system",text:"The browser calls getaddrinfo(\"www.example.com\"). The stub resolver checks /etc/hosts and the OS cache first. Nothing there, so it needs the network.",pkt:"getaddrinfo(\"www.example.com\", AF_UNSPEC)\n  /etc/hosts .......... no match\n  OS / browser cache .. miss",cache:[]},
+  {f:"client",t:"resolver",title:"One recursive query to the resolver",text:"The stub sends a single query with RD (recursion desired) set to the resolver from resolv.conf or DHCP, and waits.",pkt:";; ->>HEADER<<- opcode: QUERY, id: 41785\n;; flags: rd; QUERY: 1, ANSWER: 0\n;; QUESTION SECTION:\n;www.example.com.        IN  A",cache:[]},
+  {f:"resolver",t:"root",title:"Resolver starts at the root",text:"The resolver's cache is empty, so it starts from its built-in root hints. With QNAME minimisation it only asks the root about com., not the full name.",pkt:";; flags: (none)        <- RD=0, iterative\n;; QUESTION SECTION:\n;com.                    IN  NS",cache:[]},
+  {f:"root",t:"resolver",title:"Root replies with a referral",text:"The root does not know www.example.com. It returns the .com servers in AUTHORITY plus their addresses (glue) in ADDITIONAL. No AA flag: this is not an answer.",pkt:";; flags: qr; ANSWER: 0, AUTHORITY: 13, ADDITIONAL: 27\n;; AUTHORITY SECTION:\ncom.          172800 IN NS a.gtld-servers.net.\ncom.          172800 IN NS b.gtld-servers.net.\n...\n;; ADDITIONAL SECTION:\na.gtld-servers.net. 172800 IN A 192.5.6.30",cache:["com. NS  (172800s)"]},
+  {f:"resolver",t:"tld",title:"Resolver asks a .com server",text:"Next level down. Still iterative, still minimised: it asks only about example.com.",pkt:";; flags: (none)\n;; QUESTION SECTION:\n;example.com.            IN  NS",cache:["com. NS  (172800s)"]},
+  {f:"tld",t:"resolver",title:"TLD refers to example.com's servers",text:"Another referral. The NS names sit inside example.com itself, so the registry includes glue A records; without them the resolver could never reach ns1.example.com.",pkt:";; flags: qr; ANSWER: 0, AUTHORITY: 2, ADDITIONAL: 2\n;; AUTHORITY SECTION:\nexample.com.  172800 IN NS ns1.example.com.\nexample.com.  172800 IN NS ns2.example.com.\n;; ADDITIONAL SECTION (glue):\nns1.example.com. 172800 IN A 198.51.100.53",cache:["com. NS  (172800s)","example.com. NS  (172800s)"]},
+  {f:"resolver",t:"auth",title:"Resolver asks the authoritative server",text:"Now it asks the full question of a server that actually holds the zone.",pkt:";; flags: (none)\n;; QUESTION SECTION:\n;www.example.com.        IN  A",cache:["com. NS  (172800s)","example.com. NS  (172800s)"]},
+  {f:"auth",t:"resolver",title:"Authoritative answer (AA set)",text:"The zone's own server answers with the AA flag. The resolver caches the record for its TTL of 3600 seconds.",pkt:";; flags: qr aa; ANSWER: 1\n;; ANSWER SECTION:\nwww.example.com.   3600 IN A 203.0.113.10",cache:["com. NS  (172800s)","example.com. NS  (172800s)","www.example.com. A  (3600s)"]},
+  {f:"resolver",t:"client",title:"Resolver answers the stub",text:"The client gets the answer with RA (recursion available) but no AA: the resolver is not authoritative. The browser can now open a TCP/QUIC connection to 203.0.113.10. Total: about four round trips, usually 20 to 150 ms.",pkt:";; flags: qr rd ra; ANSWER: 1\n;; ANSWER SECTION:\nwww.example.com.   3600 IN A 203.0.113.10",cache:["com. NS  (172800s)","example.com. NS  (172800s)","www.example.com. A  (3600s)"]}
+ ]},
+ warm:{label:"Warm cache",steps:[
+  {f:"client",t:"resolver",title:"Another user, 20 minutes later",text:"A different laptop using the same resolver asks for the same name.",pkt:";; flags: rd\n;www.example.com.        IN  A",cache:["com. NS  (171000s)","example.com. NS  (171000s)","www.example.com. A  (2400s)"]},
+  {f:"resolver",t:"resolver",title:"Cache hit",text:"The record is still cached with 2400 of its 3600 seconds left. No queries leave the resolver.",pkt:"cache lookup www.example.com/A\n  hit, remaining TTL 2400",cache:["com. NS  (171000s)","example.com. NS  (171000s)","www.example.com. A  (2400s)"]},
+  {f:"resolver",t:"client",title:"Answer in about 1 ms",text:"The answer carries the remaining TTL (2400), not the original 3600. That decreasing number is how you tell a cached answer in dig.",pkt:";; flags: qr rd ra; ANSWER: 1\nwww.example.com.   2400 IN A 203.0.113.10",cache:["com. NS  (171000s)","example.com. NS  (171000s)","www.example.com. A  (2400s)"]},
+  {f:"client",t:"resolver",title:"A different name in the same zone",text:"Now someone asks for api.example.com, which is not cached.",pkt:";; flags: rd\n;api.example.com.        IN  A",cache:["com. NS  (171000s)","example.com. NS  (171000s)","www.example.com. A  (2400s)"]},
+  {f:"resolver",t:"auth",title:"Skip root and TLD",text:"The resolver already knows example.com's name servers from the earlier referral, so it goes straight to them.",pkt:";; flags: (none)\n;api.example.com.        IN  A",cache:["com. NS  (171000s)","example.com. NS  (171000s)","www.example.com. A  (2400s)"]},
+  {f:"auth",t:"resolver",title:"Answer and cache",text:"One round trip instead of three.",pkt:";; flags: qr aa; ANSWER: 1\napi.example.com.   300 IN A 203.0.113.21",cache:["com. NS  (171000s)","example.com. NS  (171000s)","www.example.com. A  (2400s)","api.example.com. A  (300s)"]},
+  {f:"resolver",t:"client",title:"Done",text:"Caching at every level is why DNS scales: the root servers see only a tiny fraction of real lookups.",pkt:";; flags: qr rd ra; ANSWER: 1\napi.example.com.   300 IN A 203.0.113.21",cache:["com. NS  (171000s)","example.com. NS  (171000s)","www.example.com. A  (2400s)","api.example.com. A  (300s)"]}
+ ]},
+ cname:{label:"CNAME to a CDN",steps:[
+  {f:"client",t:"resolver",title:"Query for a CDN-fronted name",text:"shop.example.com is served through a CDN.",pkt:";; flags: rd\n;shop.example.com.       IN  A",cache:["example.com. NS"]},
+  {f:"resolver",t:"auth",title:"Ask example.com's servers",text:"The example.com NS records are already cached.",pkt:";shop.example.com.       IN  A",cache:["example.com. NS"]},
+  {f:"auth",t:"resolver",title:"Authoritative replies with a CNAME only",text:"example.com's server is not authoritative for cdn-edge.net, so it returns just the alias. The resolver must restart the lookup at the target.",pkt:";; flags: qr aa; ANSWER: 1\nshop.example.com.  300 IN CNAME shop.cdn-edge.net.",cache:["example.com. NS","shop.example.com. CNAME (300s)"]},
+  {f:"resolver",t:"tld",title:"Find who serves cdn-edge.net",text:"A different TLD (.net), so another referral chain unless it is cached already.",pkt:";cdn-edge.net.           IN  NS",cache:["example.com. NS","shop.example.com. CNAME (300s)"]},
+  {f:"tld",t:"resolver",title:"Referral to the CDN's name servers",text:"The CDN runs its own anycast authoritative servers.",pkt:";; AUTHORITY SECTION:\ncdn-edge.net.  172800 IN NS ns1.cdn-edge.net.\n;; ADDITIONAL SECTION:\nns1.cdn-edge.net. 172800 IN A 192.0.2.53",cache:["example.com. NS","shop.example.com. CNAME (300s)","cdn-edge.net. NS"]},
+  {f:"resolver",t:"auth",title:"Ask the CDN for the edge address",text:"The CDN chooses an edge close to the resolver (or close to the client subnet if ECS is used).",pkt:";shop.cdn-edge.net.      IN  A",cache:["example.com. NS","shop.example.com. CNAME (300s)","cdn-edge.net. NS"]},
+  {f:"auth",t:"resolver",title:"Short-TTL answer",text:"CDNs use short TTLs (here 60 s) so they can steer traffic quickly.",pkt:";; flags: qr aa; ANSWER: 1\nshop.cdn-edge.net.  60 IN A 198.51.100.80",cache:["example.com. NS","shop.example.com. CNAME (300s)","cdn-edge.net. NS","shop.cdn-edge.net. A (60s)"]},
+  {f:"resolver",t:"client",title:"The client sees the whole chain",text:"The answer section contains the CNAME and the final A record. The effective cache lifetime of the chain is the shortest TTL in it.",pkt:";; flags: qr rd ra; ANSWER: 2\nshop.example.com.   300 IN CNAME shop.cdn-edge.net.\nshop.cdn-edge.net.   60 IN A     198.51.100.80",cache:["example.com. NS","shop.example.com. CNAME (300s)","cdn-edge.net. NS","shop.cdn-edge.net. A (60s)"]}
+ ]},
+ nx:{label:"NXDOMAIN",steps:[
+  {f:"client",t:"resolver",title:"A typo",text:"Someone types wwww.example.com.",pkt:";; flags: rd\n;wwww.example.com.       IN  A",cache:["example.com. NS"]},
+  {f:"resolver",t:"auth",title:"Ask the zone's servers",text:"The NS records are cached, so straight to the authoritative server.",pkt:";wwww.example.com.       IN  A",cache:["example.com. NS"]},
+  {f:"auth",t:"resolver",title:"Authoritative NXDOMAIN with the SOA",text:"The name does not exist for any type. The SOA in AUTHORITY tells the resolver how long it may cache this negative answer: min(SOA TTL 3600, SOA minimum 300) = 300 s.",pkt:";; ->>HEADER<<- status: NXDOMAIN\n;; flags: qr aa; ANSWER: 0, AUTHORITY: 1\n;; AUTHORITY SECTION:\nexample.com. 3600 IN SOA ns1.example.com. hostmaster.example.com.\n             2026111501 3600 600 1209600 300",cache:["example.com. NS","wwww.example.com. NXDOMAIN (300s)"]},
+  {f:"resolver",t:"client",title:"Browser shows a DNS error",text:"Chrome shows DNS_PROBE_FINISHED_NXDOMAIN. If you now create wwww.example.com, users of this resolver keep getting NXDOMAIN for up to 300 seconds: negative caching.",pkt:";; ->>HEADER<<- status: NXDOMAIN\n;; flags: qr rd ra; ANSWER: 0, AUTHORITY: 1",cache:["example.com. NS","wwww.example.com. NXDOMAIN (300s)"]}
+ ]},
+ bogus:{label:"DNSSEC failure",steps:[
+  {f:"client",t:"resolver",title:"Query to a validating resolver",text:"1.1.1.1, 8.8.8.8 and 9.9.9.9 all validate DNSSEC. example.com was just migrated to a new DNS provider.",pkt:";; flags: rd\n;www.example.com.        IN  A",cache:["com. NS"]},
+  {f:"resolver",t:"tld",title:"Fetch the DS from the parent",text:"To validate, the resolver needs the DS record that .com holds for example.com (asked with the DO bit for signatures).",pkt:";; EDNS: flags: do\n;example.com.            IN  DS",cache:["com. NS"]},
+  {f:"tld",t:"resolver",title:"Parent still has the old DS",text:"The registrar still lists the DS for the old provider's key (key tag 2371).",pkt:";; flags: qr aa\nexample.com. 86400 IN DS 2371 13 2 1F987CC6583E92DF...\nexample.com. 86400 IN RRSIG DS 13 2 86400 ... com.",cache:["com. NS","example.com. DS tag 2371"]},
+  {f:"resolver",t:"auth",title:"Fetch DNSKEY and the answer",text:"The new provider signs with a different key.",pkt:";; EDNS: flags: do\n;example.com.     IN  DNSKEY\n;www.example.com. IN  A",cache:["com. NS","example.com. DS tag 2371"]},
+  {f:"auth",t:"resolver",title:"Signed data, but with an unknown key",text:"Every signature is made by key tag 50112. No DNSKEY in the zone matches the parent's DS 2371.",pkt:"example.com. 3600 IN DNSKEY 257 3 13 oJMRESz5... ; key tag 50112\nwww.example.com. 3600 IN A 203.0.113.10\nwww.example.com. 3600 IN RRSIG A 13 3 3600 ... 50112 example.com. ...",cache:["com. NS","example.com. DS tag 2371"],bad:true},
+  {f:"resolver",t:"resolver",title:"Validation fails: bogus",text:"hash(DNSKEY 50112) does not equal DS 2371. The chain of trust is broken, so the resolver must assume the data could be forged and withholds it.",pkt:"validate example.com DNSKEY\n  DS 2371 -> no matching DNSKEY\n  result: BOGUS",cache:["com. NS","example.com. BOGUS"],bad:true},
+  {f:"resolver",t:"client",title:"SERVFAIL for everyone",text:"Every user of a validating resolver gets SERVFAIL. dig +cd returns the data, which proves DNSSEC is the problem. Fix: correct or remove the DS at the registrar and wait for its TTL.",pkt:";; ->>HEADER<<- status: SERVFAIL\n;; flags: qr rd ra; ANSWER: 0\n; EDE: 9 (DNSKEY Missing): no DNSKEY matches DS",cache:["com. NS","example.com. BOGUS"],bad:true}
+ ]}
+};
+
+/* ===================== STATE ===================== */
+const KEY="dnsfg-v1";
+let state={q:{},p:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null"); if(s&&s.q&&s.p) state=s;}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+
+/* ===================== NAV ===================== */
+(function nav(){
+  const secs=$$("main section[id]"); let html="", grp="", opts="";
+  html+="<ol>";
+  secs.forEach(s=>{
+    const g=s.dataset.group||""; const t=s.querySelector("h2").childNodes[1].textContent.trim();
+    if(g!==grp){html+=`</ol><div class="group">${g}</div><ol start="${secs.indexOf(s)+1}" style="counter-reset:ch ${secs.indexOf(s)}">`; grp=g; opts+=`<optgroup label="${g}">`;}
+    html+=`<li><a href="#${s.id}" data-id="${s.id}">${esc(t)}</a></li>`;
+    opts+=`<option value="${s.id}">${esc(t)}</option>`;
+  });
+  html+="</ol>"; $("#railnav").innerHTML=html.replace("<ol></ol>","");
+  const sel=$("#mnav"); sel.innerHTML=`<option value="">Jump to chapter…</option>`+opts;
+  sel.addEventListener("change",()=>{if(sel.value){document.getElementById(sel.value).scrollIntoView();}});
+  if("IntersectionObserver" in window){
+    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){$$(".rail nav a").forEach(a=>a.classList.toggle("on",a.dataset.id===e.target.id)); sel.value=e.target.id;}})},{rootMargin:"-30% 0px -65% 0px"});
+    secs.forEach(s=>io.observe(s));
+  }
+})();
+
+/* ===================== QUIZ ===================== */
+function renderQuizzes(){
+  $$(".quiz[data-quiz]").forEach(box=>{
+    const k=box.dataset.quiz, qs=QUIZ[k]||[];
+    box.innerHTML=`<div class="quiz-h">Check yourself · ${qs.length} questions</div>`+qs.map((q,i)=>{
+      const id=k+"-"+i, ans=state.q[id];
+      return `<div class="q" data-id="${id}"><p>${esc(q.q)}</p><div class="opts">${q.o.map((o,j)=>{
+        let cls="opt"; if(ans!==undefined){ if(j===q.a) cls+=" right"; else if(j===ans) cls+=" wrong"; }
+        return `<button type="button" class="${cls}" data-j="${j}" ${ans!==undefined?"disabled":""}>${esc(o)}</button>`}).join("")}</div>${ans!==undefined?`<div class="why"><b>${ans===q.a?"Correct.":"Not quite."}</b> ${esc(q.w)}</div>`:""}</div>`;
+    }).join("");
+  });
+  updateScores();
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".quiz .opt"); if(!b||b.disabled) return;
+  const id=b.closest(".q").dataset.id; state.q[id]=+b.dataset.j; save(); renderQuizzes();
+});
+function updateScores(){
+  const total=Object.values(QUIZ).reduce((n,a)=>n+a.length,0);
+  let right=0; for(const [k,qs] of Object.entries(QUIZ)) qs.forEach((q,i)=>{if(state.q[k+"-"+i]===q.a) right++;});
+  $("#qscore").textContent=`${right} / ${total}`; $("#qbar").style.width=(100*right/total)+"%";
+  const projs=$$(".proj"); let done=0;
+  projs.forEach(p=>{const cbs=$$("input[type=checkbox]",p); const n=cbs.filter(c=>c.checked).length; if(cbs.length&&n===cbs.length) done++;
+    const pd=$(".pd",p); pd.textContent=(pd.dataset.t||(pd.dataset.t=pd.textContent))+(n?` · ${n}/${cbs.length}`:""); pd.classList.toggle("pdone",n===cbs.length&&n>0); if(n===cbs.length&&n>0) pd.textContent=pd.dataset.t+" · done";});
+  $("#pscore").textContent=`${done} / ${projs.length}`; $("#pbar").style.width=(100*done/projs.length)+"%";
+}
+
+/* ===================== PROJECTS ===================== */
+$$(".proj").forEach(p=>{
+  const pid=p.dataset.pid;
+  $$("input[type=checkbox]",p).forEach((c,i)=>{c.id=`${pid}-s${i}`; c.checked=!!state.p[c.id];
+    c.addEventListener("change",()=>{state.p[c.id]=c.checked; save(); updateScores();});});
+});
+$$("button.copy").forEach(b=>b.addEventListener("click",()=>{
+  const pre=b.parentElement; const txt=[...pre.childNodes].filter(n=>n!==b).map(n=>n.textContent).join("");
+  const done=()=>{b.textContent="Copied"; setTimeout(()=>b.textContent="Copy",1500);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,()=>selectPre(pre,b));} else selectPre(pre,b);
+}));
+function selectPre(pre,b){const r=document.createRange(); r.selectNodeContents(pre); const s=getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent="Press Ctrl+C";}
+(function reset(){const b=$("#resetbtn"); let armed=false,t;
+  b.addEventListener("click",()=>{ if(!armed){armed=true;b.textContent="Click again to reset";t=setTimeout(()=>{armed=false;b.textContent="Reset my progress"},4000);return;}
+    clearTimeout(t); state={q:{},p:{}}; save(); $$(".proj input[type=checkbox]").forEach(c=>c.checked=false); renderQuizzes(); armed=false; b.textContent="Progress cleared"; setTimeout(()=>b.textContent="Reset my progress",2000);});})();
+
+/* ===================== SIMULATOR ===================== */
+(function sim(){
+  const N={client:{x:14,y:137,w:118,l:"Your laptop",s:"stub resolver"},resolver:{x:186,y:137,w:132,l:"Recursive resolver",s:"1.1.1.1 / ISP / VPC"},
+    root:{x:378,y:18,w:128,l:"Root server",s:"a.root-servers.net"},tld:{x:378,y:137,w:128,l:"TLD servers",s:".com / .net"},auth:{x:378,y:256,w:128,l:"Authoritative",s:"example.com and others"}};
+  const H=54; const ctr=k=>({x:N[k].x+N[k].w/2,y:N[k].y+H/2});
+  const nodesG=$("#sim-nodes"), edgesG=$("#sim-edges"), cacheG=$("#sim-cache");
+  nodesG.innerHTML=Object.entries(N).map(([k,n])=>`<g class="node" data-k="${k}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${H}" rx="9"/><text x="${n.x+n.w/2}" y="${n.y+23}" text-anchor="middle">${n.l}</text><text class="sub" x="${n.x+n.w/2}" y="${n.y+40}" text-anchor="middle">${n.s}</text></g>`).join("");
+  function edgePts(a,b){const A=N[a],B=N[b];
+    if(a==="client"||b==="client"){const y=A.y+H/2+(a==="client"?-7:7); return a==="client"?[A.x+A.w,y,B.x,y]:[A.x,y,B.x+B.w,y];}
+    const r=a==="resolver"?A:B, o=a==="resolver"?B:A; const off=a==="resolver"?-6:6;
+    const p1=[r.x+r.w, r.y+H/2+off], p2=[o.x, o.y+H/2+off]; return a==="resolver"?[...p1,...p2]:[...p2,...p1];}
+  const pairs=[["client","resolver"],["resolver","root"],["resolver","tld"],["resolver","auth"]];
+  let scen="cold", i=0, timer=null;
+  $("#sim-scen").innerHTML=Object.entries(SIM).map(([k,v])=>`<button type="button" class="chip${k===scen?" on":""}" data-s="${k}" role="tab">${v.label}</button>`).join("");
+  $("#sim-scen").addEventListener("click",e=>{const b=e.target.closest("[data-s]"); if(!b) return; scen=b.dataset.s; i=0; stop(); $$("#sim-scen .chip").forEach(c=>c.classList.toggle("on",c===b)); draw();});
+  function draw(){
+    const steps=SIM[scen].steps, st=steps[i];
+    let eh=pairs.map(([a,b])=>{const [x1,y1,x2,y2]=edgePts(a,b);const [X1,Y1,X2,Y2]=edgePts(b,a);return `<line class="edge" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><line class="edge" x1="${X1}" y1="${Y1}" x2="${X2}" y2="${Y2}"/>`}).join("");
+    if(st.f!==st.t){const [x1,y1,x2,y2]=edgePts(st.f,st.t); eh+=`<line class="edge on${st.bad?" bad":""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ah)" style="color:var(${st.bad?"--bad":"--accent"})"/>`;}
+    edgesG.innerHTML=eh;
+    $$(".node",nodesG).forEach(g=>g.classList.toggle("on",g.dataset.k===st.f||g.dataset.k===st.t));
+    const c=st.cache||[]; const cx=186, cy=205;
+    cacheG.innerHTML=`<rect class="cache" x="${cx}" y="${cy}" width="150" height="${22+Math.max(1,c.length)*14}" rx="7"/><text class="cachetxt" x="${cx+8}" y="${cy+15}" font-weight="600">resolver cache</text>`+
+      (c.length?c.map((l,j)=>`<text class="cachetxt" x="${cx+8}" y="${cy+30+j*14}">${esc(l)}</text>`).join(""):`<text class="cachetxt" x="${cx+8}" y="${cy+30}">(empty)</text>`);
+    $("#sim-step").textContent=`Step ${i+1} of ${steps.length} · ${st.f===st.t?N[st.f].l:N[st.f].l+" → "+N[st.t].l}`;
+    $("#sim-title").textContent=st.title; $("#sim-text").textContent=st.text; $("#sim-pkt").textContent=st.pkt;
+    $("#sim-prev").disabled=i===0; $("#sim-next").disabled=i===steps.length-1;
+  }
+  function stop(){clearInterval(timer);timer=null;$("#sim-play").textContent="Play";}
+  $("#sim-next").onclick=()=>{if(i<SIM[scen].steps.length-1){i++;draw();}};
+  $("#sim-prev").onclick=()=>{if(i>0){i--;draw();}};
+  $("#sim-reset").onclick=()=>{i=0;stop();draw();};
+  $("#sim-play").onclick=()=>{ if(timer){stop();return;} if(i>=SIM[scen].steps.length-1) i=0; draw(); $("#sim-play").textContent="Pause";
+    timer=setInterval(()=>{ if(i<SIM[scen].steps.length-1){i++;draw();} else stop(); },2600);};
+  $("#sim").addEventListener("keydown",e=>{if(e.key==="ArrowRight"){$("#sim-next").click();e.preventDefault();} if(e.key==="ArrowLeft"){$("#sim-prev").click();e.preventDefault();}});
+  $("#sim").tabIndex=-1; draw();
+})();
+
+/* ===================== RECORD EXPLORER ===================== */
+(function rx(){
+  let cur=0;
+  $("#rx-chips").innerHTML=RECORDS.map((r,i)=>`<button type="button" class="chip${i===0?" on":""}" data-i="${i}">${r.t}</button>`).join("");
+  function show(){const r=RECORDS[cur];
+    $("#rx-detail").innerHTML=`<div class="split"><div class="panel"><h4>${esc(r.t)}</h4><div class="rfc">${esc(r.rfc)}</div><p style="margin:.5em 0">${esc(r.what)}</p><ul style="margin:.4em 0;padding-left:1.2em;font-size:.9rem">${r.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>
+    <div class="panel"><div class="k" style="font-size:.74rem;letter-spacing:.08em;text-transform:uppercase">Zone file</div><pre style="margin-top:4px">${esc(r.zone)}</pre><div class="k" style="font-size:.74rem;letter-spacing:.08em;text-transform:uppercase">dig answer</div><pre style="margin-top:4px">${esc(r.dig)}</pre></div></div>`;}
+  $("#rx-chips").addEventListener("click",e=>{const b=e.target.closest("[data-i]"); if(!b) return; cur=+b.dataset.i; $$("#rx-chips .chip").forEach(c=>c.classList.toggle("on",c===b)); show();});
+  show();
+})();
+
+/* ===================== ZONE PLAYGROUND ===================== */
+const ZONE_SAMPLE=`$ORIGIN lab.test.
+$TTL 300
+@       IN SOA ns1.lab.test. hostmaster.lab.test. (
+            2026111501 ; serial
+            3600       ; refresh
+            600        ; retry
+            1209600    ; expire
+            300 )      ; negative TTL
+        IN NS    ns1.lab.test.
+ns1     IN A     172.30.0.10
+@       IN A     10.10.0.10
+www     IN CNAME lab.test.
+api     IN A     10.10.0.21
+api     IN A     10.10.0.22
+@       IN MX    10 mail.lab.test.
+mail    IN A     10.10.0.30
+@       IN TXT   "v=spf1 mx -all"
+_sip._tcp IN SRV 10 60 5060 sip.lab.test.
+sip     IN A     10.10.0.40
+*.dev   IN A     10.10.0.99
+; delegate k8s.lab.test to another team, with glue
+k8s     IN NS    ns1.k8s.lab.test.
+ns1.k8s IN A     10.10.5.53`;
+const ZONE_BROKEN=`$ORIGIN lab.test.
+$TTL 300
+@       IN SOA ns1.lab.test. hostmaster.lab.test. ( 2026111501 3600 600 1209600 300 )
+@       IN CNAME lb.cloudprovider.net.
+www     IN CNAME lab.test.
+www     IN TXT   "verification=abc123"
+@       IN MX    10 mail.lab.test
+mx2     IN CNAME mail.lab.test.
+@       IN MX    20 mx2.lab.test.
+mail    IN A     10.10.0.300
+@       IN TXT   "v=spf1 mx -all"
+@       IN TXT   "v=spf1 include:_spf.google.com ~all"
+k8s     IN NS    ns1.k8s.lab.test.
+api     600 IN A 10.10.0.21
+api     60  IN A 10.10.0.22`;
+const TARGET_TYPES={CNAME:0,NS:0,PTR:0,MX:1,SRV:3,DNAME:0};
+const KNOWN=["A","AAAA","CNAME","MX","TXT","NS","SOA","PTR","SRV","CAA","HTTPS","SVCB","DNAME","DS","DNSKEY","TLSA","SSHFP","NAPTR"];
+function stripComment(l){let q=false;for(let i=0;i<l.length;i++){const c=l[i]; if(c==='"'&&l[i-1]!=="\\") q=!q; if(c===";"&&!q) return l.slice(0,i);} return l;}
+function tokenize(l){const out=[];const re=/"((?:[^"\\]|\\.)*)"|(\S+)/g;let m;while((m=re.exec(l))) out.push(m[1]!==undefined?`"${m[1]}"`:m[2]);return out;}
+function parseZone(text){
+  let origin="example.com.", dttl=3600, last=null; const recs=[], issues=[];
+  const lines=text.split(/\r?\n/); let buf="", startLine=0, depth=0, startsWS=false;
+  const logical=[];
+  lines.forEach((raw,idx)=>{const l=stripComment(raw);
+    if(depth===0){buf=l;startLine=idx+1;startsWS=/^\s/.test(l);} else buf+=" "+l;
+    for(const c of l){ if(c==="(") depth++; if(c===")") depth--; }
+    if(depth<=0){depth=0; logical.push({text:buf.replace(/[()]/g," "),line:startLine,ws:startsWS});}
+  });
+  if(depth>0) issues.push(["e","Unclosed parenthesis in the zone file."]);
+  const abs=n=>{n=n.toLowerCase(); if(n==="@") return origin; if(n.endsWith(".")) return n; return n+"."+origin;};
+  for(const L of logical){
+    const t=tokenize(L.text); if(!t.length) continue;
+    if(t[0].toUpperCase()==="$ORIGIN"){origin=(t[1]||"").toLowerCase(); if(!origin.endsWith(".")){issues.push(["w",`Line ${L.line}: $ORIGIN should end with a dot.`]); origin+=".";} continue;}
+    if(t[0].toUpperCase()==="$TTL"){dttl=parseInt(t[1],10)||dttl; continue;}
+    let owner;
+    if(L.ws){ if(!last){issues.push(["e",`Line ${L.line}: record has no owner name and there is no previous one.`]); continue;} owner=last; }
+    else { owner=abs(t.shift()); }
+    last=owner;
+    let ttl=null, cls="IN";
+    for(let k=0;k<2&&t.length;k++){ if(/^\d+$/.test(t[0])) ttl=parseInt(t.shift(),10); else if(/^(IN|CH|HS)$/i.test(t[0])) cls=t.shift().toUpperCase(); }
+    const type=(t.shift()||"").toUpperCase();
+    if(!type){issues.push(["e",`Line ${L.line}: missing record type.`]); continue;}
+    if(!KNOWN.includes(type)) issues.push(["w",`Line ${L.line}: unknown or unsupported type "${type}".`]);
+    const rd=t.slice();
+    if(type in TARGET_TYPES){const i=TARGET_TYPES[type]; if(rd[i]!==undefined){const raw=rd[i];
+      if(!raw.endsWith(".")&&raw!=="@"&&raw.includes(".")) issues.push(["w",`Line ${L.line}: ${type} target "${raw}" has no trailing dot, so it becomes ${raw.toLowerCase()}.${origin}`]);
+      rd[i]=raw==="."?".":abs(raw);} }
+    recs.push({name:owner,ttl:ttl??dttl,cls,type,rd,line:L.line});
+  }
+  return {recs,origin,issues};
+}
+function lintZone(z){
+  const {recs,origin}=z, out=z.issues.slice(); const by={};
+  recs.forEach(r=>{(by[r.name]=by[r.name]||[]).push(r);});
+  const soa=recs.filter(r=>r.type==="SOA");
+  if(!soa.length) out.push(["e","No SOA record. Every zone needs exactly one, at the apex."]);
+  if(soa.length>1) out.push(["e","More than one SOA record."]);
+  soa.forEach(r=>{ if(r.name!==origin) out.push(["e",`Line ${r.line}: SOA must be at the apex (${origin}).`]); if(r.rd.length<7) out.push(["e",`Line ${r.line}: SOA needs MNAME, RNAME and five numbers.`]);});
+  if(!recs.some(r=>r.type==="NS"&&r.name===origin)) out.push(["e","No NS records at the apex. The zone cannot be delegated to."]);
+  for(const [n,rs] of Object.entries(by)){
+    const c=rs.filter(r=>r.type==="CNAME");
+    if(c.length&&n===origin) out.push(["e",`Line ${c[0].line}: CNAME at the zone apex is not allowed (SOA and NS live there). Use an alias/flattened record.`]);
+    else if(c.length&&rs.some(r=>!["CNAME","RRSIG","NSEC","NSEC3"].includes(r.type))) out.push(["e",`Line ${c[0].line}: ${n} has a CNAME plus other records. A CNAME must be the only record at its name.`]);
+    if(c.length>1) out.push(["e",`Line ${c[1].line}: more than one CNAME at ${n}.`]);
+    const spf=rs.filter(r=>r.type==="TXT"&&/^"v=spf1/i.test(r.rd.join(" ")));
+    if(spf.length>1) out.push(["e",`Line ${spf[1].line}: ${n} has ${spf.length} SPF records. Only one is allowed (permerror).`]);
+    const types={}; rs.forEach(r=>{(types[r.type]=types[r.type]||new Set()).add(r.ttl);});
+    for(const [ty,s] of Object.entries(types)) if(s.size>1) out.push(["w",`${n} ${ty}: records in one RRset have different TTLs (${[...s].join(", ")}). Resolvers use the lowest.`]);
+    rs.forEach(r=>{ n.split(".").forEach(lab=>{ if(lab.length>63) out.push(["e",`Line ${r.line}: label longer than 63 characters.`]);}); });
+  }
+  const isCname=n=>(by[n]||[]).some(r=>r.type==="CNAME");
+  recs.forEach(r=>{
+    if(r.type==="A"){const ok=/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(r.rd[0]||""); if(!ok||ok.slice(1).some(x=>+x>255)) out.push(["e",`Line ${r.line}: "${r.rd[0]}" is not a valid IPv4 address.`]);}
+    if(r.type==="AAAA"&&!/^[0-9a-f:.]+$/i.test(r.rd[0]||"")) out.push(["e",`Line ${r.line}: "${r.rd[0]}" is not a valid IPv6 address.`]);
+    if((r.type==="MX"||r.type==="NS"||r.type==="SRV")){const tgt=r.rd[TARGET_TYPES[r.type]]; if(tgt&&isCname(tgt)) out.push(["e",`Line ${r.line}: ${r.type} points at ${tgt}, which is a CNAME. ${r.type} targets must be A/AAAA names (RFC 2181).`]);
+      if(tgt&&tgt.endsWith(origin)&&r.type!=="NS"&&!(by[tgt]||[]).some(x=>x.type==="A"||x.type==="AAAA"||x.type==="CNAME")) out.push(["w",`Line ${r.line}: ${tgt} has no address record in this zone.`]);}
+    if(r.type==="NS"&&r.name!==origin){const tgt=r.rd[0]; if(tgt&&(tgt===r.name||tgt.endsWith("."+r.name))&&!(by[tgt]||[]).some(x=>x.type==="A"||x.type==="AAAA")) out.push(["w",`Line ${r.line}: delegation of ${r.name} to ${tgt} needs glue (an A/AAAA for ${tgt}), or nobody can reach that server.`]);}
+  });
+  if(!out.some(x=>x[0]==="e"||x[0]==="w")) out.push(["i",`Zone looks valid: ${recs.length} records, origin ${origin}`]);
+  return out;
+}
+function queryZone(z,qname,qtype){
+  const {recs,origin}=z; qname=qname.trim().toLowerCase(); if(!qname.endsWith(".")) qname+=".";
+  const names=new Set(recs.map(r=>r.name));
+  const res={status:"NOERROR",aa:true,ans:[],auth:[],add:[]};
+  const soa=recs.find(r=>r.type==="SOA");
+  if(!(qname===origin||qname.endsWith("."+origin))){res.status="REFUSED";res.aa=false;return res;}
+  const cuts=[...new Set(recs.filter(r=>r.type==="NS"&&r.name!==origin).map(r=>r.name))];
+  const exists=n=>names.has(n)||[...names].some(x=>x.endsWith("."+n));
+  function lookup(name,depth){
+    const cut=cuts.filter(c=>name===c||name.endsWith("."+c)).sort((a,b)=>b.length-a.length)[0];
+    if(cut&&!(name===cut&&qtype==="DS")){res.aa=false;
+      recs.filter(r=>r.name===cut&&r.type==="NS").forEach(r=>{res.auth.push(r); recs.filter(g=>g.name===r.rd[0]&&(g.type==="A"||g.type==="AAAA")).forEach(g=>res.add.push(g));});
+      return;}
+    let rs=recs.filter(r=>r.name===name), owner=name;
+    if(!rs.length&&!exists(name)){
+      let enc=name; while(enc!==origin&&!exists(enc)) enc=enc.slice(enc.indexOf(".")+1);
+      const wild="*."+enc; if(names.has(wild)){rs=recs.filter(r=>r.name===wild).map(r=>({...r,name:owner}));}
+      else { if(depth===0) res.status="NXDOMAIN"; if(soa) res.auth.push(soa); return; }
+    }
+    const cn=rs.find(r=>r.type==="CNAME");
+    if(cn&&qtype!=="CNAME"&&qtype!=="ANY"){res.ans.push(cn); const tgt=cn.rd[0];
+      if(depth<8&&(tgt===origin||tgt.endsWith("."+origin))) lookup(tgt,depth+1); return;}
+    const hit=rs.filter(r=>qtype==="ANY"||r.type===qtype);
+    if(hit.length) res.ans.push(...hit); else if(soa&&depth===0) res.auth.push(soa);
+  }
+  lookup(qname,0); return res;
+}
+function fmtRR(r){return `${r.name.padEnd(30)} ${String(r.ttl).padEnd(6)} ${r.cls||"IN"}  ${r.type.padEnd(6)} ${r.rd.join(" ")}`;}
+(function zp(){
+  const ta=$("#zp-text"), sel=$("#zp-t");
+  sel.innerHTML=["A","AAAA","CNAME","MX","TXT","NS","SOA","SRV","CAA","ANY"].map(t=>`<option>${t}</option>`).join("");
+  ta.value=ZONE_SAMPLE;
+  function lint(){const z=parseZone(ta.value); $("#zp-lint").innerHTML=lintZone(z).map(([k,m])=>`<li class="${k}">${esc(m)}</li>`).join(""); return z;}
+  function run(){const z=lint(); const qn=$("#zp-q").value||z.origin, qt=sel.value; const r=queryZone(z,qn,qt);
+    const id=Math.floor(Math.random()*65535); const flags=["qr"].concat(r.aa&&r.status!=="REFUSED"?["aa"]:[],["rd"]).join(" ");
+    let o=`; <<>> zone playground <<>> ${qn} ${qt}\n;; ->>HEADER<<- opcode: QUERY, status: ${r.status}, id: ${id}\n;; flags: ${flags}; QUERY: 1, ANSWER: ${r.ans.length}, AUTHORITY: ${r.auth.length}, ADDITIONAL: ${r.add.length}\n\n;; QUESTION SECTION:\n;${(qn.endsWith(".")?qn:qn+".").toLowerCase().padEnd(36)} IN  ${qt}\n`;
+    if(r.ans.length) o+=`\n;; ANSWER SECTION:\n`+r.ans.map(fmtRR).join("\n")+"\n";
+    if(r.auth.length) o+=`\n;; AUTHORITY SECTION:\n`+r.auth.map(fmtRR).join("\n")+"\n";
+    if(r.add.length) o+=`\n;; ADDITIONAL SECTION:\n`+r.add.map(fmtRR).join("\n")+"\n";
+    let note="";
+    if(r.status==="NXDOMAIN") note="NXDOMAIN: the name does not exist. The SOA tells resolvers how long to cache that.";
+    else if(r.status==="REFUSED") note="REFUSED: this server is not authoritative for that name and does not recurse.";
+    else if(!r.aa) note="Referral: the name is in a delegated child zone. No AA flag; the resolver must ask the servers in AUTHORITY (using the glue in ADDITIONAL).";
+    else if(!r.ans.length) note="NODATA: the name exists but has no record of that type (NOERROR, empty answer, SOA in AUTHORITY).";
+    else if(r.ans.some(x=>x.type==="CNAME")&&qt!=="CNAME") note="The server followed the CNAME inside its own zone. Targets outside the zone are left for the resolver.";
+    $("#zp-out").textContent=o+(note?`\n;; ${note}`:"");
+  }
+  let t; ta.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(lint,250);});
+  $("#zp-go").onclick=run; $("#zp-q").addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+  $("#zp-reset").onclick=()=>{ta.value=ZONE_SAMPLE;run();};
+  $("#zp-break").onclick=()=>{ta.value=ZONE_BROKEN;lint();$("#zp-out").textContent=";; This zone has a lot of classic mistakes. Read the lint list, fix them one by one, and watch the list shrink.";};
+  $$("[data-try]").forEach(b=>b.addEventListener("click",()=>{const [n,ty]=b.dataset.try.split(" "); $("#zp-q").value=n; sel.value=ty; run();}));
+  run();
+})();
+
+/* ===================== TTL PLANNER ===================== */
+(function ttl(){
+  const at=$("#ttl-at"); const d=new Date(); d.setDate(d.getDate()+2); d.setHours(22,0,0,0);
+  const pad=n=>String(n).padStart(2,"0");
+  at.value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T22:00`;
+  const fmt=t=>t.toLocaleString(undefined,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  const dur=s=>s>=86400?`${+(s/86400).toFixed(1)} day${s>=172800?"s":""}`:s>=3600?`${+(s/3600).toFixed(1)} h`:s>=60?`${+(s/60).toFixed(1)} min`:`${s} s`;
+  function calc(){
+    const old=Math.max(0,+$("#ttl-old").value||0), low=Math.max(0,+$("#ttl-low").value||0); const T=new Date(at.value);
+    if(isNaN(T)){$("#ttl-out").innerHTML="<li class='warn'>Pick a cutover date and time.</li>";return;}
+    const lowerAt=new Date(T-old*1000), safe=new Date(+T+low*1000), keep=new Date(+T+Math.max(low*2,300)*1000);
+    let h=`<li><time>${fmt(lowerAt)} · T − ${dur(old)}</time>Lower the TTL from <b>${dur(old)}</b> to <b>${dur(low)}</b>. Caches that already hold the record keep it for up to ${dur(old)}.</li>`;
+    if(lowerAt<new Date()) h=`<li class="warn"><time>${fmt(lowerAt)} · already in the past</time>To be safe you should have lowered the TTL by now. Either lower it immediately and move the cutover to ${fmt(new Date(Date.now()+old*1000))}, or accept that some clients see the old IP for up to ${dur(old)} after the switch.</li>`;
+    h+=`<li><time>${fmt(T)} · T</time>Every cache now holds the record for at most ${dur(low)}. Change the record to the new IP and bump the SOA serial if you run your own servers.</li>`;
+    h+=`<li class="ok"><time>${fmt(safe)} · T + ${dur(low)}</time>All well-behaved resolvers have the new IP. Watch traffic move to the new target.</li>`;
+    h+=`<li><time>${fmt(keep)} · T + ${dur(Math.max(low*2,300))} or longer</time>Keep the old server running a while longer for clients with their own caches (JVM, connection pools, browsers), then decommission.</li>`;
+    h+=`<li><time>after the change is stable</time>Raise the TTL back to ${dur(old)} to cut query volume and cost.</li>`;
+    if(low>=old) h=`<li class="warn"><time>check inputs</time>The low TTL should be smaller than the current TTL.</li>`+h;
+    $("#ttl-out").innerHTML=h;
+  }
+  ["#ttl-old","#ttl-low","#ttl-at"].forEach(s=>$(s).addEventListener("input",calc)); calc();
+})();
+
+/* ===================== HEADER BITS ===================== */
+(function bits(){
+  const L=["QR","OP","OP","OP","OP","AA","TC","RD","RA","Z","AD","CD","RC","RC","RC","RC"];
+  const OPS={0:"QUERY",1:"IQUERY (obsolete)",2:"STATUS",4:"NOTIFY",5:"UPDATE"};
+  const RC={0:"NOERROR",1:"FORMERR",2:"SERVFAIL",3:"NXDOMAIN",4:"NOTIMP",5:"REFUSED"};
+  const D={QR:"Response (1) or query (0).",AA:"Authoritative answer.",TC:"Truncated: retry over TCP.",RD:"Recursion desired (set by the client, echoed back).",RA:"Recursion available on this server.",Z:"Reserved, must be 0.",AD:"Authenticated data: DNSSEC validated.",CD:"Checking disabled: do not validate DNSSEC."};
+  const P=[["Stub query",0x0100],["Referral",0x8000],["Authoritative answer",0x8500],["Recursive answer",0x8180],["Validated answer",0x81a0],["NXDOMAIN",0x8183],["SERVFAIL",0x8182],["Truncated",0x8380],["NOTIFY",0x2400]];
+  let v=0x8180;
+  $("#bits-presets").innerHTML=P.map(([n,x])=>`<button type="button" class="chip" data-v="${x}">${n}</button>`).join("");
+  $("#bits-presets").addEventListener("click",e=>{const b=e.target.closest("[data-v]"); if(b){v=+b.dataset.v; draw();}});
+  $("#bits-grid").addEventListener("click",e=>{const b=e.target.closest("[data-b]"); if(b){v^=(1<<(+b.dataset.b)); draw();}});
+  function draw(){
+    $("#bits-grid").innerHTML=L.map((l,i)=>{const bit=15-i, on=(v>>bit)&1; return `<div class="bit${on?" one":""}${l==="OP"?" grp-op":l==="RC"?" grp-rc":""}" data-b="${bit}" role="button" tabindex="0" aria-label="${l} bit ${bit}"><b>${on}</b>${l}</div>`}).join("");
+    const op=(v>>11)&15, rc=v&15;
+    const set=["QR","AA","TC","RD","RA","Z","AD","CD"].filter(f=>{const pos={QR:15,AA:10,TC:9,RD:8,RA:7,Z:6,AD:5,CD:4}[f]; return (v>>pos)&1;});
+    $("#bits-hex").textContent=`flags word = 0x${v.toString(16).padStart(4,"0")}`;
+    $("#bits-dig").textContent=`dig: flags: ${set.filter(f=>f!=="Z").map(f=>f.toLowerCase()).join(" ")||"(none)"}; status: ${RC[rc]||"RCODE "+rc}`;
+    $("#bits-text").innerHTML=`<b>Opcode ${op}</b> ${OPS[op]||"unassigned"} · <b>RCODE ${rc}</b> ${RC[rc]||"other (see IANA registry)"}<br>`+(set.length?set.map(f=>`<b>${f}</b>: ${D[f]}`).join(" · "):"No flags set: a plain iterative query.");
+  }
+  $("#bits-grid").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const b=e.target.closest("[data-b]"); if(b){v^=(1<<(+b.dataset.b)); draw(); e.preventDefault(); const nb=$(`[data-b="${b.dataset.b}"]`); nb&&nb.focus();}}});
+  draw();
+})();
+
+/* ===================== DIG DECODER ===================== */
+(function digx(){
+  const S=(k,t)=>`<span data-k="${k}" tabindex="0">${esc(t)}</span>`;
+  const X={
+   ver:"The dig version and the command line you ran. Useful when sharing output: behaviour differs between versions.",
+   opcode:"QUERY is a normal lookup. Others: NOTIFY (zone changed), UPDATE (dynamic DNS).",
+   status:"The RCODE. NOERROR with ANSWER: 0 would mean NODATA. NXDOMAIN = name does not exist. SERVFAIL = resolver could not get an answer.",
+   id:"Transaction ID. The reply must echo the query's ID; random IDs plus random source ports make forged replies hard.",
+   qr:"qr: this is a response.", rd:"rd: you asked for recursion (dig sets it by default; +norecurse clears it).",
+   ra:"ra: the server offers recursion, so you are talking to a resolver.",
+   ad:"ad: the resolver validated this answer with DNSSEC. Missing ad does not mean bogus, the zone may simply be unsigned.",
+   counts:"How many records are in each section. A referral would show ANSWER: 0 and AUTHORITY > 0.",
+   opt:"EDNS(0): the OPT pseudo-record. udp: 1232 is the largest UDP reply this client accepts before falling back to TCP.",
+   q:"The question echoed back: name, class, type. The leading ; marks it as a comment line in dig output.",
+   name:"Owner name, fully qualified with the trailing dot.",
+   ttl:"Remaining TTL in seconds. From a resolver this counts down between queries; from the authoritative server it is the configured value.",
+   cls:"Class IN (Internet).", type:"Record type.", data:"RDATA: here the IPv4 address. Documentation range 203.0.113.0/24 used in this example.",
+   time:"Round-trip time. 0 to 5 ms usually means a cache hit nearby; 20 to 200 ms means the resolver had to go upstream.",
+   server:"Which server answered. 127.0.0.53 is systemd-resolved's stub on Linux, so this does not tell you the real upstream (use resolvectl status). (UDP) shows the transport.",
+   when:"Timestamp of the query.", size:"Reply size in bytes. Large replies (DNSSEC, many TXT) risk truncation and TCP fallback."
+  };
+  $("#digx-out").innerHTML=
+`${S("ver","; <<>> DiG 9.18.28 <<>> www.example.com")}
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- ${S("opcode","opcode: QUERY")}, ${S("status","status: NOERROR")}, ${S("id","id: 41785")}
+;; flags: ${S("qr","qr")} ${S("rd","rd")} ${S("ra","ra")} ${S("ad","ad")}; ${S("counts","QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1")}
+
+;; OPT PSEUDOSECTION:
+${S("opt","; EDNS: version: 0, flags:; udp: 1232")}
+;; QUESTION SECTION:
+${S("q",";www.example.com.\t\tIN\tA")}
+
+;; ANSWER SECTION:
+${S("name","www.example.com.")}\t${S("ttl","2847")}\t${S("cls","IN")}\t${S("type","A")}\t${S("data","203.0.113.10")}
+
+${S("time",";; Query time: 3 msec")}
+${S("server",";; SERVER: 127.0.0.53#53(127.0.0.53) (UDP)")}
+${S("when",";; WHEN: Sun Nov 15 10:12:44 IST 2026")}
+${S("size",";; MSG SIZE  rcvd: 60")}`;
+  function pick(el){$$("#digx-out [data-k]").forEach(s=>s.classList.toggle("sel",s===el)); $("#digx-text").textContent=X[el.dataset.k];}
+  $("#digx-out").addEventListener("click",e=>{const s=e.target.closest("[data-k]"); if(s) pick(s);});
+  $("#digx-out").addEventListener("keydown",e=>{if(e.key==="Enter"){const s=e.target.closest("[data-k]"); if(s) pick(s);}});
+})();
+
+/* ===================== GLOSSARY ===================== */
+(function gloss(){
+  const sorted=GLOSS.slice().sort((a,b)=>a[0].localeCompare(b[0],undefined,{sensitivity:"base"}));
+  function draw(q){q=(q||"").toLowerCase(); const m=sorted.filter(([t,d])=>!q||t.toLowerCase().includes(q)||d.toLowerCase().includes(q));
+    $("#gloss").innerHTML=m.map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")||`<dt>No match</dt><dd>Try a shorter word.</dd>`;
+    $("#gloss-count").textContent=`${m.length} of ${sorted.length} terms`;}
+  $("#gloss-q").addEventListener("input",e=>draw(e.target.value)); draw("");
+})();
+
+renderQuizzes();
+</script>
+
+</body>
+</html>
